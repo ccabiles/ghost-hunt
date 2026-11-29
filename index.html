@@ -360,7 +360,6 @@ function sfxScan(p,m){
  sizzle(!!burning);
  if(m.ph!='play')return;
  for(const h of m.hs){const d=D[h[0]];if(d&&!d.down&&h[5]){sfx('faint',1);break}}
- if(p&&p.ph=='play'&&!p.st&&m.st)sfx('zap',.9);
  if(m.lt&&m.lt[1]>=1.5){if(!MUS.bolt){MUS.bolt=1;sfxThunder()}}else if(!m.lt)MUS.bolt=0;
  const d=D[me];if(m.role=='hunter'&&p&&d)(()=>{const q=(p.pk||[]).find(q=>!m.pk.some(r=>r.x==q.x&&r.y==q.y)&&Math.hypot(q.x-d.x,q.y-d.y)<45);if(q)sfx(q.s?'super':'powerup',q.s?1:.9)})()}
 function musLoop(){
