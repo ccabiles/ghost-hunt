@@ -459,7 +459,7 @@ function ghostShape(x,y){ctx.fillStyle='#ffd25a';ctx.beginPath();ctx.arc(x,y-3,1
 let SA=[0,0,0,0];const saEl=document.createElement('div');saEl.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(saEl);
 function saRead(){const s=getComputedStyle(saEl);SA=[parseFloat(s.paddingTop)||0,parseFloat(s.paddingRight)||0,parseFloat(s.paddingBottom)||0,parseFloat(s.paddingLeft)||0]}
 saRead();addEventListener('resize',()=>{saRead();setTimeout(saRead,300)});addEventListener('orientationchange',()=>{saRead();setTimeout(saRead,300);setTimeout(saRead,800)});
-const SMK=[];let smkAcc=0;
+const SMK=[];let smkAcc=0,hpDisp=100,hpFade=0;
 function vbar(x,y,h,f,col,label){ctx.fillStyle='#2a2548';ctx.fillRect(x,y,12,h);ctx.fillStyle=col;const fh=h*Math.max(0,Math.min(1,f));ctx.fillRect(x,y+h-fh,12,fh);ctx.strokeStyle='rgba(236,233,250,.35)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,11,h-1);ctx.fillStyle='#ece9fa';ctx.font='11px Georgia';ctx.textAlign='center';ctx.fillText(label,x+6,y-5);ctx.textAlign='left'}
 function bar(x,y,w,f,col,label){ctx.fillStyle='#2a2548';ctx.fillRect(x,y,w,12);ctx.fillStyle=col;ctx.fillRect(x,y,w*Math.max(0,Math.min(1,f)),12);ctx.fillStyle='#ece9fa';ctx.font='13px Georgia';ctx.textAlign='left';ctx.fillText(label,x,y-5)}
 
@@ -544,6 +544,11 @@ function draw(dt){
  // smoke puffs rise off the ghost while a flashlight beam is burning it
  if(S.gl&&DG.vis){smkAcc+=dt*55;while(smkAcc>=1){smkAcc--;SMK.push({x:DG.x+(Math.random()-.5)*14,y:DG.y+(Math.random()-.3)*12,vx:(Math.random()-.5)*26,vy:-(24+Math.random()*34),l:0,L:.8+Math.random()*.8,r:6+Math.random()*5,w:Math.random()*6})}}
  for(let i=SMK.length-1;i>=0;i--){const p=SMK[i];p.l+=dt;if(p.l>=p.L){SMK.splice(i,1);continue}const k=p.l/p.L;p.x+=(p.vx+Math.sin(p.l*5+p.w)*10)*dt;p.y+=p.vy*dt;const r=p.r*(1+k*2.6),al=.8*Math.pow(1-k,1.2);const sg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);sg.addColorStop(0,`rgba(205,200,220,${al})`);sg.addColorStop(1,'rgba(150,145,170,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill()}
+ // ghost energy as a counting-down number over the ghost, only while a beam is on it (and a moment after)
+ {const tgt=Math.max(0,Math.ceil(S.hp/S.mx*100));if(S.gl&&DG.vis)hpFade=1.1;else hpFade=Math.max(0,hpFade-dt);
+  if(!S.gl&&!hpFade)hpDisp=tgt;else hpDisp+= (tgt-hpDisp)*Math.min(1,dt*9);
+  if(hpFade>0&&DG.vis){const v=Math.max(0,Math.round(hpDisp)),f=Math.min(1,hpFade/.5),fs=Math.min(44,Math.max(20,17/sc)),x=DG.x,y=DG.y-26/sc*.9-fs*.2,col=v>50?'#7cf2a0':v>25?'#ffd25a':'#ff6b6b';
+   ctx.save();ctx.globalAlpha=f;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${fs}px Georgia`;ctx.lineWidth=fs*.16;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.lineJoin='round';const txt=`👻 ${v}`;ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y);ctx.restore()}}
  if(S.ph=='play'&&el<5){const a=Math.max(0,Math.min(1,5-el));ctx.globalAlpha=a;ctx.font='bold 13px Georgia';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='#ece9fa';
   for(const h of hs){const n=names[h.id]||'';ctx.strokeText(n,h.x,h.y+27);ctx.fillText(n,h.x,h.y+27)}
   if(DG.vis&&names[S.gid]){ctx.strokeText(names[S.gid],DG.x,DG.y+28);ctx.fillText(names[S.gid],DG.x,DG.y+28)}
@@ -575,9 +580,9 @@ function draw(dt){
   for(const ch of chips){if(rw+ch.w+6>mw&&rows[rows.length-1].length){rows.push([]);rw=0}rows[rows.length-1].push(ch);rw+=ch.w+6}
   rows.forEach((r,ri)=>{let tw=r.reduce((a,c2)=>a+c2.w+6,-6),x=(vw-tw)/2;const y=70+ri*22;
    for(const ch of r){ctx.fillStyle='rgba(27,24,50,.82)';ctx.strokeStyle=ch.p[0]==me?'#ffd25a':'#3a3560';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,ch.w,19,9);ctx.fill();ctx.stroke();ctx.fillStyle='#ece9fa';ctx.fillText(ch.t,x+8,y+14);x+=ch.w+6}})}
- if(SIDE){const bh=S.role=='ghost'?Math.max(60,Math.min(200,vh-224)):Math.min(vh-80,200),by=34+SA[0],x0=vw-26-SA[1];vbar(x0,by,bh,S.hp/S.mx,'#ffd25a','HP');
+ if(SIDE){const bh=S.role=='ghost'?Math.max(60,Math.min(200,vh-224)):Math.min(vh-80,200),by=34+SA[0],x0=vw-26-SA[1];if(S.role!='hunter')vbar(x0,by,bh,S.hp/S.mx,'#ffd25a','HP');
   if(S.role=='ghost'){vbar(x0-32,by,bh,S.ch,'#b48cff','Magic');vbar(x0-64,by,bh,S.dc<=0?1:1-S.dc/2,S.dc<=0?'#7cf2a0':'#6b6684','Dash')}}
- else bar(vw-220,22,200,S.hp/S.mx,'#ffd25a','Ghost health');
+ else if(S.role!='hunter')bar(vw-220,22,200,S.hp/S.mx,'#ffd25a','Ghost health'); // hunters read the ghost's energy from the number over the ghost instead
  if(S.role=='ghost'){if(S.st){ctx.fillStyle='#ffd25a';ctx.font='bold 18px Georgia';ctx.textAlign='center';ctx.fillText('Stunned!',vw/2,96)}if(!SIDE){bar(vw-220,50,200,S.ch,'#b48cff',(TOUCH?'Magic (hold the button)':'Magic (hold E)'));ctx.fillStyle=S.dc<=0?'#7cf2a0':'#6b6684';ctx.fillText('Dash',vw-268,61)}}}
 let last=0;
 (function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;draw(dt);requestAnimationFrame(loop)})(0);
