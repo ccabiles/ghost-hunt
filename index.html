@@ -547,8 +547,8 @@ function draw(dt){
  // ghost energy as a counting-down number over the ghost, only while a beam is on it (and a moment after)
  {const tgt=Math.max(0,Math.ceil(S.hp/S.mx*100));if(S.gl&&DG.vis)hpFade=1.1;else hpFade=Math.max(0,hpFade-dt);
   if(!S.gl&&!hpFade)hpDisp=tgt;else hpDisp+= (tgt-hpDisp)*Math.min(1,dt*9);
-  if(hpFade>0&&DG.vis){const v=Math.max(0,Math.round(hpDisp)),f=Math.min(1,hpFade/.5),fs=Math.min(44,Math.max(20,17/sc)),x=DG.x,y=DG.y-26/sc*.9-fs*.2,col=v>50?'#7cf2a0':v>25?'#ffd25a':'#ff6b6b';
-   ctx.save();ctx.globalAlpha=f;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${fs}px Georgia`;ctx.lineWidth=fs*.16;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.lineJoin='round';const txt=`👻 ${v}`;ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y);ctx.restore()}}
+  if(hpFade>0&&DG.vis){const v=Math.max(0,Math.round(hpDisp)),f=Math.min(1,hpFade/.5),fs=Math.min(34,Math.max(15,13/sc)),x=DG.x,y=DG.y-26/sc*.9-fs*.2,col=v>50?'#7cf2a0':v>25?'#ffd25a':'#ff6b6b';
+   ctx.save();ctx.globalAlpha=f;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${fs}px Georgia`;ctx.lineWidth=fs*.16;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.lineJoin='round';const txt=`${v}`;ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y);ctx.restore()}}
  if(S.ph=='play'&&el<5){const a=Math.max(0,Math.min(1,5-el));ctx.globalAlpha=a;ctx.font='bold 13px Georgia';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='#ece9fa';
   for(const h of hs){const n=names[h.id]||'';ctx.strokeText(n,h.x,h.y+27);ctx.fillText(n,h.x,h.y+27)}
   if(DG.vis&&names[S.gid]){ctx.strokeText(names[S.gid],DG.x,DG.y+28);ctx.fillText(names[S.gid],DG.x,DG.y+28)}
