@@ -451,6 +451,7 @@ function ghostShape(x,y){ctx.fillStyle='#ffd25a';ctx.beginPath();ctx.arc(x,y-3,1
 let SA=[0,0,0,0];const saEl=document.createElement('div');saEl.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(saEl);
 function saRead(){const s=getComputedStyle(saEl);SA=[parseFloat(s.paddingTop)||0,parseFloat(s.paddingRight)||0,parseFloat(s.paddingBottom)||0,parseFloat(s.paddingLeft)||0]}
 saRead();addEventListener('resize',()=>{saRead();setTimeout(saRead,300)});addEventListener('orientationchange',()=>{saRead();setTimeout(saRead,300);setTimeout(saRead,800)});
+const SMK=[];let smkAcc=0;
 function vbar(x,y,h,f,col,label){ctx.fillStyle='#2a2548';ctx.fillRect(x,y,12,h);ctx.fillStyle=col;const fh=h*Math.max(0,Math.min(1,f));ctx.fillRect(x,y+h-fh,12,fh);ctx.strokeStyle='rgba(236,233,250,.35)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,11,h-1);ctx.fillStyle='#ece9fa';ctx.font='11px Georgia';ctx.textAlign='center';ctx.fillText(label,x+6,y-5);ctx.textAlign='left'}
 function bar(x,y,w,f,col,label){ctx.fillStyle='#2a2548';ctx.fillRect(x,y,w,12);ctx.fillStyle=col;ctx.fillRect(x,y,w*Math.max(0,Math.min(1,f)),12);ctx.fillStyle='#ece9fa';ctx.font='13px Georgia';ctx.textAlign='left';ctx.fillText(label,x,y-5)}
 
@@ -532,6 +533,9 @@ function draw(dt){
   ctx.beginPath();ctx.arc(bx+10,by+17,3.6,0,7);ctx.fill();ctx.beginPath();ctx.arc(bx+16,by+24,2.2,0,7);ctx.fill();
   ctx.fillStyle='#3a3552';ctx.textAlign='center';ctx.fillText(txt,bx,by+4);ctx.textAlign='left';ctx.restore()}
  if(DG.vis){const gl=ctx.createRadialGradient(DG.x,DG.y,2,DG.x,DG.y,30);gl.addColorStop(0,'rgba(255,210,90,.45)');gl.addColorStop(1,'rgba(255,210,90,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(DG.x,DG.y,30,0,7);ctx.fill();ghostShape(DG.x,DG.y)}
+ // smoke puffs rise off the ghost while a flashlight beam is burning it
+ if(S.gl&&DG.vis){smkAcc+=dt*55;while(smkAcc>=1){smkAcc--;SMK.push({x:DG.x+(Math.random()-.5)*14,y:DG.y+(Math.random()-.3)*12,vx:(Math.random()-.5)*26,vy:-(24+Math.random()*34),l:0,L:.8+Math.random()*.8,r:6+Math.random()*5,w:Math.random()*6})}}
+ for(let i=SMK.length-1;i>=0;i--){const p=SMK[i];p.l+=dt;if(p.l>=p.L){SMK.splice(i,1);continue}const k=p.l/p.L;p.x+=(p.vx+Math.sin(p.l*5+p.w)*10)*dt;p.y+=p.vy*dt;const r=p.r*(1+k*2.6),al=.8*Math.pow(1-k,1.2);const sg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);sg.addColorStop(0,`rgba(205,200,220,${al})`);sg.addColorStop(1,'rgba(150,145,170,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill()}
  if(S.ph=='play'&&el<5){const a=Math.max(0,Math.min(1,5-el));ctx.globalAlpha=a;ctx.font='bold 13px Georgia';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='#ece9fa';
   for(const h of hs){const n=names[h.id]||'';ctx.strokeText(n,h.x,h.y+27);ctx.fillText(n,h.x,h.y+27)}
   if(DG.vis&&names[S.gid]){ctx.strokeText(names[S.gid],DG.x,DG.y+28);ctx.fillText(names[S.gid],DG.x,DG.y+28)}

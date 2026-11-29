@@ -162,7 +162,7 @@ let M={g:0,h:0,t:3,fin:'',last:'',aw:null};
 const pick=f=>{const c=FL.filter(f);return c[Math.random()*c.length|0]};
 const tc=([x,y])=>[x*T+T/2,y*T+T/2];
 const send=(p,o)=>{if(p.ws.readyState==1)p.ws.send(JSON.stringify(o))};
-const hostId=()=>P.keys().next().value;
+const hostId=()=>{for(const p of P.values())if(!p.away)return p.id;return P.keys().next().value}; // the longest-present player who is still here (someone who pressed Leave mid-match doesn't hold the host role)
 const hunters=()=>[...P.values()].filter(p=>p.rd&&p.id!=R.gid);
 // players who left mid-match (p.away) see the lobby while the match carries on without them
 function lobby(){
@@ -227,7 +227,7 @@ function snap(){
   if(p.away)continue;
   const isG=p.id==R.gid,ob=isG||!p.rd||all,d=ob?9999:dist(p,g);
   // the ghost's position is only sent when this player is allowed to see it
-  send(p,{t:'s',ph,role:isG?'ghost':p.rd?'hunter':'spec',hs:L,g:(ob||g.lit>0||g.vis>0)?[g.x|0,g.y|0]:null,
+  send(p,{t:'s',ph,role:isG?'ghost':p.rd?'hunter':'spec',hs:L,g:(ob||g.lit>0||g.vis>0)?[g.x|0,g.y|0]:null,gl:g.lit>0?1:0,
    hp:g.hp,mx:g.max,time:R.time,bat:p.bat,gid:R.gid,pk:R.pk,sc:[M.g,M.h,M.t],lt:R.lt?[R.lt.s,+R.lt.t.toFixed(2)]:null,st:g.stun>0?1:0,al:R.al?[R.al.n,+R.al.t.toFixed(1)]:null,ring:R.ring,mc:R.mcs.map(m=>[+m.t.toFixed(2),m.c]),mb:R.mb.map(b=>[b.x,b.y,+b.t.toFixed(2)]),ch:g.charge,dc:g.dcd,near:p.down?0:d<80&&pd(p)<=4?2:d<150&&pd(p)<=7?1:0})}}
 
 setInterval(()=>{
@@ -297,6 +297,7 @@ const srv=http.createServer((q,s)=>{
  s.setHeader('Content-Type','text/html; charset=utf-8');s.end(fs.readFileSync(__dirname+'/index.html'))});
 const wss=new WebSocketServer({server:srv});
 wss.on('connection',ws=>{
+ ws.alive=true;ws.on('pong',()=>{ws.alive=true});
  let p=null;
  ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}
   if(m.t=='join'&&!p){
@@ -314,4 +315,6 @@ wss.on('connection',ws=>{
  ws.on('close',()=>{if(!p)return;P.delete(p.id);
   if(!P.size){gm='r';rn=5;bo=5;if(ph!='lobby'){ph='lobby';R=null;msg=''}return} // everyone left: the next group starts fresh in Mode 1
   if(ph=='play'&&(p.id==R.gid||!hunters().length))end('A player left: round cancelled','x');else if(ph=='awards'&&[...P.values()].every(q=>q.away))toLobby('');else lobby()})});
+// drop connections that went silent (a sleeping phone, lost signal): otherwise a vanished host would keep the host role and nobody else could start
+setInterval(()=>{for(const w of wss.clients){if(w.alive===false){w.terminate();continue}w.alive=false;try{w.ping()}catch(e){}}},10000);
 srv.listen(PORT,()=>console.log('Ghost Hunt running on port '+PORT));
