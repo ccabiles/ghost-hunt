@@ -92,7 +92,7 @@ const CT='<div class="guide"><div class="gc"><h3>🔦 Hunters</h3><div class="ct
 const CONTROLS=TOUCH?CT:CK;
 let edges=null,grid=null,W=0,H=0,PW=0,PH=0,base=null,sc=1,ox=0,oy=0;
 const fog=document.createElement('canvas'),fc=fog.getContext('2d');
-let camA=null;let NAMES_ON=(()=>{try{return localStorage.getItem('ghNames')!='0'}catch(e){return true}})();
+let camA=null,BNY=0;let NAMES_ON=(()=>{try{return localStorage.getItem('ghNames')!='0'}catch(e){return true}})();
 const names={},D={},DG={x:0,y:0,tx:0,ty:0,vis:0},keys={},mouse={x:0,y:0,down:false};
 let ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
 let live=true;
@@ -507,6 +507,7 @@ function draw(dt){
  {const e0=S.ph=='play'?180-S.time:99,ez=x=>x*x*x*(x*(x*6-15)+10);
   if(e0<7&&DG.vis)camA={x:DG.x,y:DG.y};
   const zt=e0<2.6?0:e0<4.4?ez((e0-2.6)/1.8):e0<7?1:e0<8.4?1-ez((e0-7)/1.4):0; // 2s pause, slow ease-in zoom, hold, ease-out
+  BNY=Math.min(vh-80,top+(vh-top-SA[2])/2+36*Math.max(sc*3,2.2)+6); // the ghost-announce banner sits under the zoomed ghost and its name tag
   if(zt>0&&camA){const s0=sc,s2=Math.max(s0*3,2.2);sc=s0+(s2-s0)*zt;const cx=SA[3]+aw/2,cy=top+(vh-top-SA[2])/2;const bx=camA.x*s0+ox,by=camA.y*s0+oy;ox=bx+(cx-bx)*zt-camA.x*sc;oy=by+(cy-by)*zt-camA.y*sc}}
  ctx.setTransform(d*sc,0,0,d*sc,d*ox,d*oy);ctx.drawImage(base,0,0);
  const lt=S.lt,act=!!lt&&lt[1]>=1.5&&lt[1]<2.7,warn=!!lt&&lt[1]<1.5,hv=S.role=='hunter'&&S.ph=='play',my=D[me],hs=S.hs.map(h=>D[h[0]]).filter(Boolean),el=180-S.time,
@@ -585,7 +586,7 @@ function draw(dt){
  if(S.ph=='play'){if(el<1)laughed=false;else if(!laughed&&el>=6.6&&el<9){laughed=true;sfx('laugh',.9)}}
  if(S.ph=='play'&&el>=2&&el<7){ // start of round: announce who the ghost is while the mansion is lit; the ghost vanishes when the banner ends
   const gn=S.role=='ghost'?'You are':`${((scores.find(p=>p[0]==S.gid)||[])[1])||'A player'} is`,a=Math.min(1,(el-2)/.4,(7-el)/.6);
-  ctx.fillStyle=`rgba(20,8,24,${.78*a})`;ctx.fillRect(0,vh*.36,vw,72);ctx.fillStyle=`rgba(196,150,255,${a})`;ctx.font='bold 40px Georgia';ctx.textAlign='center';ctx.fillText(`${gn} the Ghost!`,vw/2,vh*.36+50);ctx.textAlign='left';ctx.font='15px Georgia';ctx.fillStyle='#ece9fa'}
+  ctx.fillStyle=`rgba(20,8,24,${.78*a})`;ctx.fillRect(0,BNY,vw,72);ctx.fillStyle=`rgba(196,150,255,${a})`;ctx.font='bold 40px Georgia';ctx.textAlign='center';ctx.fillText(`${gn} the Ghost!`,vw/2,BNY+50);ctx.textAlign='left';ctx.font='15px Georgia';ctx.fillStyle='#ece9fa'}
  if(S.al&&S.al[0]>0){const[n,t]=S.al,a=Math.min(1,t/.6);ctx.fillStyle=`rgba(20,8,24,${.75*a})`;ctx.fillRect(0,vh*.36,vw,72);
   ctx.fillStyle=`rgba(255,107,139,${a})`;ctx.font='bold 40px Georgia';ctx.textAlign='center';ctx.fillText(`${n} Hunter${n==1?'':'s'} Left`,vw/2,vh*.36+50);ctx.textAlign='left';ctx.font='15px Georgia';ctx.fillStyle='#ece9fa'}
  const SIDE=TOUCH&&vw>vh; // phones held sideways: the HUD lives in the free margins left and right of the map
