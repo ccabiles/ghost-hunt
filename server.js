@@ -166,6 +166,7 @@ const hostId=()=>{for(const p of P.values())if(!p.away)return p.id;return P.keys
 const hunters=()=>[...P.values()].filter(p=>p.rd&&p.id!=R.gid);
 // players who left mid-match (p.away) see the lobby while the match carries on without them
 let overEnd=0; // when the round-over screen ends (ms timestamp), so every screen can show the countdown
+const NS=()=>({dmg:0,fa:0,rv:0,near:0,bat:0,sup:0,last:0,flat:0,mv:0,fb:0,lone:0,fr:0,mm:0,gw:0,tk:0,gr:0,dsh:0,fire:0,dist:0,cl:0,cb:0,hide:0}); // match-long stats that feed the awards
 function lobby(){
  const ps=[...P.values()].map(p=>[p.id,p.name,p.pref,p.away?1:0,p.pts||0]);
  for(const p of P.values())send(p,{t:'l',ps,host:hostId(),ph:p.away?'lobby':ph,mp:ph=='lobby'?0:ph=='awards'?2:1,msg,ms:[M.g,M.h,M.t],fin:M.fin,last:M.last,aw:M.aw,bo,rn,rk:ph=='over'?lastK:'',ov:ph=='over'?Math.max(0,overEnd-Date.now()):0,me:p.id,gm,rd:[M.r||0,M.rt||rn],md:M.mode||gm})}
@@ -175,7 +176,7 @@ function startMatch(){
  if(act.length<2)return;
  if(gm=='c'&&!act.some(p=>p.pref=='g'))return; // choose-your-role mode needs a volunteer ghost
  M={g:0,h:0,t:(bo>>1)+1,fin:'',last:'',aw:null,used:new Set(),mode:gm,r:0,rt:rn};
- for(const p of P.values()){p.st={dmg:0,fa:0,rv:0};p.pts=0} // match-long stats for the awards
+ for(const p of P.values()){p.st=NS();p.pts=0} // match-long stats for the awards
  begin()}
 // the ghost walked out: in random-turns mode the round is called off (no score) and the next one gets a new ghost from whoever is left; in choose-your-role mode everyone goes back to the waiting room
 function ghostGone(){if(M.mode=='r')end('The ghost left: round cancelled, a new ghost will be chosen','x');else toLobby('The ghost left: back to the waiting room')}
@@ -198,18 +199,53 @@ function begin(){
  else{const vol=act.filter(p=>p.pref=='g'),pool=vol.length?vol:act;gp=pool.find(p=>p.id>lastG)||pool[0]}
  lastG=gp.id;
  const gid=gp.id,n=act.length-1,[gx,gy]=tc(FL.reduce((a,b)=>Math.hypot(b[0]*T+T/2-W*T/2,b[1]*T+T/2-H*T/2)<Math.hypot(a[0]*T+T/2-W*T/2,a[1]*T+T/2-H*T/2)?b:a)),hp=80+14*n;
- R={gid,time:180,lt:null,nf:10,ring:0,mcs:[],mb:[],pk:[],spawn:5,al:null,K:Math.min(6,Math.max(3,Math.ceil(n/3))),g:{x:gx,y:gy,r:9,hp,max:hp,dash:0,dcd:0,charge:0,lit:0,stun:0,vis:5,fcd:0}}; // the ghost starts in the middle of the map, visible for 5s
+ R={fc:0,fb:0,lastF:0,hf:0,gid,time:180,lt:null,nf:10,ring:0,mcs:[],mb:[],pk:[],spawn:5,al:null,K:Math.min(6,Math.max(3,Math.ceil(n/3))),g:{x:gx,y:gy,r:9,hp,max:hp,dash:0,dcd:0,charge:0,lit:0,stun:0,vis:5,fcd:0}}; // the ghost starts in the middle of the map, visible for 5s
  for(let i=0;i<R.K;i++){const[x,y]=tc(pick(()=>true));R.pk.push({x,y})}
  R.sp=25+Math.random()*20;
- for(const p of P.values()){p.rd=!p.away;p.down=false;p.rev=0;p.bat=100;p.sup=0;p.on=false;p.revs=0;p.drag=0;if(p.rd&&p.id!=gid)[p.x,p.y]=tc(pick(([x,y])=>Math.hypot(x*T+T/2-gx,y*T+T/2-gy)>260))}
+ gp.st.gr++;for(const p of P.values()){p.rvr=0;p.rd=!p.away;p.down=false;p.rev=0;p.bat=100;p.sup=0;p.on=false;p.revs=0;p.drag=0;if(p.rd&&p.id!=gid)[p.x,p.y]=tc(pick(([x,y])=>Math.hypot(x*T+T/2-gx,y*T+T/2-gy)>260))}
  ph='play';msg='';lobby()}
 
 // after the last round of a match everyone sees the awards, then each player presses Return to Lobby
 function awards(){ph='awards';msg='';lobby();const id=++awardId;setTimeout(()=>{if(ph=='awards'&&awardId==id)toLobby('')},90000)}
+// ---- awards: every award has a stat to rank by; up to 6 that someone actually earned are shown, spread over different players where possible
+const AWD=[
+ ['🔦','Best Hunter','Dealt the most damage to the ghost',p=>p.st.dmg,v=>Math.round(v)+' damage'],
+ ['🙀','Scaredy Cat','Fainted the most times',p=>p.st.fa,v=>v+(v==1?' time':' times')],
+ ['💡','Light Saver','Revived the most fainted hunters',p=>p.st.rv,v=>v+(v==1?' revive':' revives')],
+ ['👂','Ghost Whisperer','Spent the most time close to the ghost',p=>p.st.near,v=>Math.round(v)+' seconds'],
+ ['🔋','Battery Hog','Picked up the most batteries',p=>p.st.bat,v=>v+(v==1?' battery':' batteries')],
+ ['⚡','Super Charged','Grabbed the most super batteries',p=>p.st.sup,v=>v+(v==1?' super battery':' super batteries')],
+ ['🕯️','Last Light Standing','Most often the last hunter to faint when the ghost won',p=>p.st.last,v=>v+(v==1?' time':' times')],
+ ['🪫','Lights Out','Flashlight ran flat the most times',p=>p.st.flat,v=>v+(v==1?' time':' times')],
+ ['🔮','Magic Victim','Drained by the ghost’s magic circles most often',p=>p.st.mv,v=>v+(v==1?' time':' times')],
+ ['🩸','First Blood','Landed the first hit on the ghost most often',p=>p.st.fb,v=>v+(v==1?' round':' rounds')],
+ ['🐺','Lone Wolf','Spent the most time away from the other hunters',p=>p.st.lone,v=>Math.round(v)+' seconds'],
+ ['😱','Master of Fright','Made the most hunters faint in a single round',p=>p.st.fr,v=>v+(v==1?' hunter':' hunters')],
+ ['🌀','Magic Mayhem','Caught the most hunters in magic circles',p=>p.st.mm,v=>v+(v==1?' hunter':' hunters')],
+ ['👑','Ghost with the Most','Won the most rounds as the ghost',p=>p.st.gw,v=>v+(v==1?' round':' rounds')],
+ ['🥷','Slippery Spirit','Took the least damage per round as the ghost',p=>p.st.gr>0?1000-p.st.tk/p.st.gr:0,v=>Math.round(1000-v)+' damage per round'],
+ ['💨','Dash Master','Dashed the most times',p=>p.st.dsh,v=>v+' dashes'],
+ ['🔥','Flame Broiled','Spent the longest time on fire',p=>p.st.fire,v=>Math.round(v)+' seconds'],
+ ['👟','Marathon Runner','Travelled the farthest',p=>p.st.dist,v=>Math.round(v/32)+' tiles'],
+ ['😅','Close Call','Got revived with the ghost right nearby',p=>p.st.cl,v=>v+(v==1?' time':' times')],
+ ['🦸','Comeback Kid','Was revived and still won the round most often',p=>p.st.cb,v=>v+(v==1?' round':' rounds')],
+ ['🤝','Team Player','Best mix of damage and revives',p=>p.st.rv*10+p.st.dmg/10,v=>Math.round(v)+' points'],
+ ['🕵️','Hide and Seek Champion','Longest stretch as the ghost without being hit',p=>p.st.hide,v=>Math.round(v)+' seconds']];
+function pickAwards(){
+ const ps=[...P.values()],cand=[];
+ AWD.forEach((a,idx)=>{let pool=ps;
+  if(a[1]=='Slippery Spirit'){pool=ps.filter(p=>p.st.gr>0);if(pool.length<2)return}   // only meaningful if at least two players took a turn as ghost
+  if(a[1]=='Lone Wolf'&&ps.length<4)return;                                          // needs a few hunters to be apart from
+  let b=null,bs=0;for(const p of pool){const v=a[3](p);if(v>bs+1e-9){bs=v;b=p}}
+  if(b&&(a[1]!='Hide and Seek Champion'||bs>=5))cand.push({idx,p:b,v:bs,a})});
+ const classic=cand.filter(c=>c.idx<3),rest=cand.filter(c=>c.idx>=3).sort(()=>Math.random()-.5),order=[...classic,...rest],out=[],cnt=new Map();
+ for(const lim of [1,2,3])for(const c of order){if(out.length>=6)break;if(out.includes(c)||(cnt.get(c.p.id)||0)>=lim)continue;out.push(c);cnt.set(c.p.id,(cnt.get(c.p.id)||0)+1)}
+ return out.map(c=>({i:c.a[0],t:c.a[1],d:c.a[2],n:c.p.name,v:c.a[4](c.v)}))}
 function end(m,k){ // k: h hunters win the round, g ghost wins the round, x cancelled (no score)
  ph='over';msg=m;lastK=k;
  if(k=='g')M.g++;else if(k=='h')M.h++;
  const rm=M.mode=='r';
+ if(k=='g'){const gq=P.get(R.gid);if(gq)gq.st.gw++;const lf=P.get(R.lastF);if(lf&&lf.id!=R.gid)lf.st.last++}else if(k=='h')for(const p of P.values())if(p.rvr&&p.id!=R.gid)p.st.cb++;
  if(rm&&k!='x'){M.r++;for(const p of P.values()){if(k=='g'&&p.id==R.gid)p.pts=(p.pts||0)+1;else if(k=='h'&&p.rd&&p.id!=R.gid)p.pts=(p.pts||0)+1}}
  const done=rm?M.r>=M.rt:M.g>=M.t||M.h>=M.t;
  if(done){
@@ -217,8 +253,7 @@ function end(m,k){ // k: h hunters win the round, g ghost wins the round, x canc
    M.fin=mx>0?`${w.length>1?w.join(' & ')+' tie':w[0]+' wins'} with ${mx} point${mx==1?'':'s'}!`:'Nobody scored a point.'}
   else M.fin=`${M.g>M.h?'The ghost wins':'The hunters win'} the match, ${Math.max(M.g,M.h)} to ${Math.min(M.g,M.h)}!`;
   M.last=M.fin;
-  const top=k2=>{let b=null;for(const p of P.values())if(p.st[k2]>0&&(!b||p.st[k2]>b.st[k2]))b=p;return b?[b.name,Math.round(b.st[k2])]:null};
-  M.aw={bh:top('dmg'),sc:top('fa'),ls:top('rv')}}
+  M.aw=pickAwards()}
  overEnd=Date.now()+(done?6000:8000);snap();lobby();
  setTimeout(()=>{if(ph!='over')return;if(done)awards();else begin()},done?6000:8000)}
 
@@ -241,7 +276,7 @@ setInterval(()=>{
  // magic circles: after MCT seconds every hunter standing inside one (with a clear line to its centre) loses all battery
  for(const m of R.mcs)m.t+=dt;
  for(let i=R.mcs.length-1;i>=0;i--){const m=R.mcs[i];if(m.t<MCT)continue;R.mcs.splice(i,1);
-  for(const h of hs)if(!h.down&&m.c.some(([x,y])=>dist(h,{x,y})<=MCR&&losW(x,y,h.x,h.y))){h.bat=0;h.sup=0;h.on=false}
+  for(const h of hs)if(!h.down&&m.c.some(([x,y])=>dist(h,{x,y})<=MCR&&losW(x,y,h.x,h.y))){h.bat=0;h.sup=0;h.on=false;h.st.mv++;gp.st.mm++}
   R.pk=R.pk.filter(q=>q.s||!m.c.some(([x,y])=>dist(q,{x,y})<=MCR));
   for(const[x,y]of m.c)R.mb.push({x,y,t:.7})}
  R.mb=R.mb.filter(b=>(b.t-=dt)>0);
@@ -254,28 +289,30 @@ if(R.al&&(R.al.t-=dt)<=0)R.al=null;
  for(const h of hs){
   if(h.down){if(!h.rbeam)h.rev=Math.max(0,h.rev-.1*dt);h.rbeam=0;continue}
   const i=h.in,l=Math.hypot(i.kx,i.ky)||1;
-  move(h,i.kx/l*105*dt,i.ky/l*105*dt);h.ang=i.ang;h.on=!!i.on&&h.bat>0;
+  const hx0=h.x,hy0=h.y;move(h,i.kx/l*105*dt,i.ky/l*105*dt);h.st.dist+=Math.hypot(h.x-hx0,h.y-hy0);h.ang=i.ang;h.on=!!i.on&&h.bat>0;
   if(h.sup>0){h.sup-=dt;if(h.sup<=0){h.sup=0;h.bat=Math.min(h.bat,100)}}
-  if(h.on){h.bat-=100/30*dt;if(h.bat<=0){h.bat=0;h.on=false;h.sup=0}}
-  for(let k=R.pk.length-1;k>=0;k--)if(dist(h,R.pk[k])<18){if(R.pk[k].s){h.sup=SUPT;h.bat=150}else if(h.bat<100)h.bat=Math.min(100,h.bat+60);R.pk.splice(k,1)}}
+  if(h.on){h.bat-=100/30*dt;if(h.bat<=0){h.bat=0;h.on=false;h.sup=0;h.st.flat++}}
+  for(let k=R.pk.length-1;k>=0;k--)if(dist(h,R.pk[k])<18){if(R.pk[k].s){h.sup=SUPT;h.bat=150;h.st.sup++}else{h.st.bat++;if(h.bat<100)h.bat=Math.min(100,h.bat+60)};R.pk.splice(k,1)}}
  if(R.pk.filter(q=>!q.s).length<R.K){R.spawn-=dt;if(R.spawn<=0){R.spawn=5;const[x,y]=tc(pick(()=>true));R.pk.push({x,y})}}else R.spawn=5;
  if(!R.pk.some(q=>q.s)&&!hs.some(h=>h.sup>0)){R.sp-=dt;if(R.sp<=0){R.sp=40+Math.random()*30;const[x,y]=tc(pick(()=>true));R.pk.push({x,y,s:1})}}
  g.stun=Math.max(0,g.stun-dt);g.vis=Math.max(0,g.vis-dt);g.fcd=Math.max(0,g.fcd-dt);
  const ip=g.stun>0?{kx:0,ky:0,dash:0,ch:0}:gp.in;if(g.stun>0)g.charge=0;g.dash=Math.max(0,g.dash-dt);g.dcd=Math.max(0,g.dcd-dt);
  if(ip.ch)g.charge=Math.min(1,g.charge+dt/10);
  else{if(g.charge>=1)castMagic(hs,g);g.charge=0}
- if(ip.dash&&g.dcd<=0&&!ip.ch){g.dash=.25;g.dcd=2}
+ if(ip.dash&&g.dcd<=0&&!ip.ch){g.dash=.25;g.dcd=2;gp.st.dsh++}
  const l=Math.hypot(ip.kx,ip.ky)||1,sp=115*(ip.ch?.45:1)*(g.dash>0?2.6:1);
- const gx0=g.x,gy0=g.y;move(g,ip.kx/l*sp*dt,ip.ky/l*sp*dt);
+ const gx0=g.x,gy0=g.y;move(g,ip.kx/l*sp*dt,ip.ky/l*sp*dt);gp.st.dist+=Math.hypot(g.x-gx0,g.y-gy0);
  // a hunter who just fainted is dragged along with the ghost for up to 2.5s or 192px
  const gdx=g.x-gx0,gdy=g.y-gy0;
  for(const o of hs)if(o.down&&o.drag>0){o.drag-=dt;const ox=o.x,oy=o.y;move(o,gdx,gdy);o.dragd-=Math.hypot(o.x-ox,o.y-oy);if(o.dragd<=0)o.drag=0}
+ for(const h of hs){if(h.down)continue;if(dist(h,g)<150&&los(h.x,h.y,g.x,g.y))h.st.near+=dt;if(hs.length>=3&&!hs.some(o=>o!==h&&!o.down&&dist(o,h)<300))h.st.lone+=dt}
  let n=0,ne=0,chg=false;const hb=[];
  for(const h of hs){if(!h.on||h.down)continue;
   if(hit(h,g)){n++;hb.push(h);ne+=wt(h)}
-  for(const o of hs)if(o.down&&hit(h,o)){o.rev+=dt/10*(h.sup>0?1.25:1);o.rbeam=1;if(o.rev>=1){o.down=false;o.rev=0;o.bat=Math.max(o.bat,40);o.drag=0;h.revs++;h.st.rv++}}}
- if(n){const dm=6*Math.pow(ne,.75)*dt;g.hp-=dm;for(const h of hb)h.st.dmg+=dm*wt(h)/ne;g.lit=.25;if(g.fcd<=0){g.stun=Math.max(g.stun,Math.min(1.2,.5+.15*n));g.fcd=3.5}}else g.lit=Math.max(0,g.lit-dt);
- for(const h of hs)if(!h.down&&dist(h,g)<19){h.down=true;h.on=false;h.rev=0;h.drag=2.5;h.dragd=192;chg=true;h.st.fa++}
+  for(const o of hs)if(o.down&&hit(h,o)){o.rev+=dt/10*(h.sup>0?1.25:1);o.rbeam=1;if(o.rev>=1){if(dist(o,g)<200)o.st.cl++;o.rvr=1;o.down=false;o.rev=0;o.bat=Math.max(o.bat,40);o.drag=0;h.revs++;h.st.rv++}}}
+ if(n){const dm=6*Math.pow(ne,.75)*dt;g.hp-=dm;gp.st.tk+=dm;gp.st.fire+=dt;if(!R.fb){R.fb=1;hb.reduce((a,b)=>wt(b)>wt(a)?b:a).st.fb++}for(const h of hb)h.st.dmg+=dm*wt(h)/ne;g.lit=.25;if(g.fcd<=0){g.stun=Math.max(g.stun,Math.min(1.2,.5+.15*n));g.fcd=3.5}}else g.lit=Math.max(0,g.lit-dt);
+ if(180-R.time>5){if(n)R.hf=0;else{R.hf+=dt;gp.st.hide=Math.max(gp.st.hide,R.hf)}}
+ for(const h of hs)if(!h.down&&dist(h,g)<19){h.down=true;h.on=false;h.rev=0;h.drag=2.5;h.dragd=192;chg=true;h.st.fa++;R.fc++;R.lastF=h.id;gp.st.fr=Math.max(gp.st.fr,R.fc)}
  if(chg)R.al={n:hs.filter(h=>!h.down).length,t:3};
  if(g.hp<=0)end('The hunters win!','h');
  else if(hs.length&&hs.every(h=>h.down))end('The ghost wins!','g');
@@ -305,7 +342,7 @@ wss.on('connection',ws=>{
  ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}
   if(m.t=='join'&&!p){
    if(P.size>=MAXP)return ws.send('{"t":"full"}');
-   p={ws,id:nid++,name:String(m.name||'Player').slice(0,14),score:0,pts:0,st:{dmg:0,fa:0,rv:0},pref:'h',away:ph=='play',rd:false,x:0,y:0,r:9,ang:0,on:false,down:false,rev:0,bat:100,revs:0,in:{kx:0,ky:0,ang:0,on:0,dash:0,ch:0}};
+   p={ws,id:nid++,name:String(m.name||'Player').slice(0,14),score:0,pts:0,st:NS(),pref:'h',away:ph=='play',rd:false,x:0,y:0,r:9,ang:0,on:false,down:false,rev:0,bat:100,revs:0,in:{kx:0,ky:0,ang:0,on:0,dash:0,ch:0}};
    P.set(p.id,p);send(p,mapMsg());lobby()}
   else if(p&&m.t=='in'){const i=p.in,c=v=>Math.max(-1,Math.min(1,+v||0));i.kx=c(m.kx);i.ky=c(m.ky);i.ang=+m.ang||0;i.on=m.on?1:0;i.dash=m.dash?1:0;i.ch=m.ch?1:0}
   else if(p&&m.t=='role'){p.pref=m.v=='g'?'g':'h';lobby()}

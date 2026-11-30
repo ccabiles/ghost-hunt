@@ -28,8 +28,8 @@ button.sel{background:var(--acc);color:#1a1530}
 .chip{display:inline-block;padding:0 8px;border:1px solid var(--mut);border-radius:10px;font-size:13px;color:var(--mut);margin-left:6px}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .aw{opacity:0;animation:fade .6s both}
-.awards{display:flex;flex-direction:column;gap:12px;min-width:min(440px,90vw)}
-.awards .aw{display:flex;gap:16px;align-items:center;text-align:left;background:var(--pnl);border:2px solid var(--acc);border-radius:12px;padding:12px 18px;font-size:18px}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,86vw),1fr));gap:10px;width:min(780px,94vw);max-height:62vh;overflow-y:auto}.awards .ad{font-size:13px;opacity:.75;margin:1px 0 3px;font-weight:normal}
+.awards .aw{display:flex;gap:14px;align-items:center;text-align:left;background:var(--pnl);border:2px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:16px}
 .ico{font-size:36px}
 #splash{position:fixed;inset:0;z-index:20;background:#0b0a14;display:flex;align-items:center;justify-content:center;cursor:pointer;outline:none}
 #splash img{max-width:100%;max-height:100%;object-fit:contain;opacity:0;transition:opacity .5s}
@@ -78,7 +78,7 @@ html{touch-action:manipulation}
 #tg button.dn{background:var(--acc);color:#1a1530}
 #rot small{display:block;margin-top:14px;font-size:15px;opacity:.7}#rot{position:absolute;inset:0;background:rgba(11,10,20,.96);color:var(--acc);font-size:22px;align-items:center;justify-content:center;text-align:center;padding:30px;pointer-events:auto;display:none}
 @media(pointer:coarse){#leave{padding:8px 12px;font-size:15px}#mute{left:92px;padding:6px 10px}button,input{font-size:18px}}
-@media(pointer:coarse) and (orientation:landscape){#mute{left:calc(12px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px))}#fs{left:calc(68px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px))}#leave{left:calc(12px + env(safe-area-inset-left,0px));top:calc(66px + env(safe-area-inset-top,0px))}#tg{gap:10px}#tg button{width:74px;height:74px;font-size:13px}}
+@media(pointer:coarse) and (orientation:landscape){#mute{left:calc(12px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px))}#fs{left:calc(68px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px))}#leave{left:calc(12px + env(safe-area-inset-left,0px));top:calc(66px + env(safe-area-inset-top,0px))}body.gh #mute,body.gh #fs{top:calc(48px + env(safe-area-inset-top,0px))}body.gh #leave{top:calc(104px + env(safe-area-inset-top,0px))}#tg{gap:10px}#tg button{width:74px;height:74px;font-size:13px}}
 </style></head><body>
 <div id="splash" role="button" tabindex="0" aria-label="Play now"><img id="splimg" alt="Ghost Hunt: click to play"></div>
 <canvas id="c"></canvas><button id="leave" title="Leave the match" aria-label="Leave"><span class="lt">Leave</span><span class="li">🚪</span></button><button id="fs" title="Full screen" aria-label="Full screen">⛶</button><div id="fstip"></div><button id="mute" title="Music on/off (M)" aria-label="Music on or off">🔊</button><img id="hudlogo" src="/logo.webp" alt="Ghost Hunt">
@@ -287,9 +287,9 @@ function menu(){
   m.innerHTML=`<h1>${esc(msg)}</h1>${md=='r'?`<p><b>${score}</b></p>`:`<table class="tchart"><caption>Score</caption><tr><th>👻</th><th>🔦</th></tr><tr><td>${ms[0]}</td><td>${ms[1]}</td></tr></table><p>Round ${ms[0]+ms[1]+(fin?0:1)} · first to ${ms[2]}</p>`}<p>${fin?'<b>'+esc(fin)+'</b><br>Match awards in':'Next round starts in'} <b id="ovc" class="ovc">${Math.max(0,Math.ceil((ovEnd-Date.now())/1000))}</b></p>`;return}
  if(ph=='awards'){
   if(!awT)awT=Date.now();const el=(Date.now()-awT)/1000;
-  const card=(i,ico,title,a,unit)=>`<div class="aw" style="animation-delay:${Math.max(0,.4+i*1.1-el)}s"><div class="ico">${ico}</div><div><b>${title}</b><br>${a?esc(a[0])+' · '+a[1]+' '+unit:'Nobody this match'}</div></div>`;
-  m.innerHTML=`<h1>Match awards</h1><p><b>${esc(fin)}</b></p>${md=='r'?`<div class="stand">${[...scores].sort((a,b)=>(b[4]||0)-(a[4]||0)).map(p=>`<span>${esc(p[1])} <b>${p[4]||0}</b></span>`).join('')}</div>`:''}<div class="awards">${card(0,'🔦','Best Hunter',aw&&aw.bh,'damage to the ghost')}${card(1,'🙀','Scaredy Cat',aw&&aw.sc,'times fainted')}${card(2,'💡','Light Saver',aw&&aw.ls,'revives')}</div>${el>=3.9?'<button id="back" class="aw" style="animation-delay:0s">Return to Lobby</button>':''}`;
-  if(el<3.9)setTimeout(menu,(3.9-el)*1000+60);
+  const awl=Array.isArray(aw)?aw:[],card=(i,a)=>`<div class="aw" style="animation-delay:${Math.max(0,.4+i*.7-el)}s"><div class="ico">${a.i}</div><div><b>${esc(a.t)}</b><div class="ad">${esc(a.d)}</div>${esc(a.n)} · ${esc(a.v)}</div></div>`,tShow=.4+Math.max(1,awl.length)*.7+.5;
+  m.innerHTML=`<h1>Match awards</h1><p><b>${esc(fin)}</b></p>${md=='r'?`<div class="stand">${[...scores].sort((a,b)=>(b[4]||0)-(a[4]||0)).map(p=>`<span>${esc(p[1])} <b>${p[4]||0}</b></span>`).join('')}</div>`:''}<div class="awards">${awl.length?awl.map((a,i)=>card(i,a)).join(''):'<p>No awards this time.</p>'}</div>${el>=tShow?'<button id="back" class="aw" style="animation-delay:0s">Return to Lobby</button>':''}`;
+  if(el<tShow)setTimeout(menu,(tShow-el)*1000+60);
   if($('back'))$('back').onclick=()=>ws.send('{"t":"back"}');
   return}
  const list=scores.map(p=>`<li>${p[0]==host?'👑 ':''}${esc(p[1])}${p[0]==me?' (you)':''}${p[0]==host?'<span class="chip hostc">host</span>':''}${gm=='r'?'':`<span class="chip">${p[2]=='g'?'wants to be the ghost':'hunter'}</span>`}</li>`).join('');
@@ -314,9 +314,9 @@ function join(){if(ws.readyState==1)ws.send(JSON.stringify({t:'join',name:$('nm'
 ws.onmessage=e=>{const m=JSON.parse(e.data);
  if(m.t=='m'){WN=m.wn;STRP=m.st;for(const k in D)delete D[k];DG.vis=0;buildMap(m.g,m.sd,m.ob,m.ru,m.rm)}
  else if(m.t=='l'){if(m.ph=='over'&&ph!='over'&&m.rk=='g')sfx('ck'+(1+Math.random()*4|0),.9);else if(m.ph=='over'&&ph!='over'&&m.rk=='h')sfx('angel',.85); // ghost won: one of four cackles; hunters killed the ghost: angelic choir
-  me=m.me;host=m.host;ph=m.ph;msg=m.msg;scores=m.ps;ms=m.ms;fin=m.fin;lastM=m.last;ovEnd=m.ov?Date.now()+m.ov:0;bo=m.bo;rn=m.rn||5;rd=m.rd||[0,5];md=m.md||'r';gm=m.gm||'r';mp=m.mp;aw=m.aw;if(ph!='awards')awT=0;if(ph=='play'&&me)musStart();else musStop();m.ps.forEach(p=>names[p[0]]=p[1]);menu()}
+  me=m.me;host=m.host;ph=m.ph;msg=m.msg;scores=m.ps;ms=m.ms;fin=m.fin;document.body.classList.remove('gh');lastM=m.last;ovEnd=m.ov?Date.now()+m.ov:0;bo=m.bo;rn=m.rn||5;rd=m.rd||[0,5];md=m.md||'r';gm=m.gm||'r';mp=m.mp;aw=m.aw;if(ph!='awards')awT=0;if(ph=='play'&&me)musStart();else musStop();m.ps.forEach(p=>names[p[0]]=p[1]);menu()}
  else if(m.t=='full')alert('The game is full (15 players).');
- else if(m.t=='s'){const pS=S;sfxScan(pS,m);if(m.mb&&m.mb.length&&!(pS&&pS.mb&&pS.mb.length))sfx('zap',.8);
+ else if(m.t=='s'){const pS=S;document.body.classList.toggle('gh',m.ph=='play');sfxScan(pS,m);if(m.mb&&m.mb.length&&!(pS&&pS.mb&&pS.mb.length))sfx('zap',.8);
   // the ghost is close (the ? or ! appears): this hunter alone hears one of ten ghostly whispers/breaths, at most once every 8s
   if(m.ph=='play'&&m.near>0&&!(pS&&pS.near>0)&&Date.now()-lastNear>8000){lastNear=Date.now();sfx('nr'+(1+Math.random()*10|0),.75)}
   S=m;
@@ -584,10 +584,10 @@ function draw(dt){
  if(TOUCH&&!SIDE){const gr=ctx.createLinearGradient(0,0,0,84);gr.addColorStop(0,'rgba(8,6,16,.78)');gr.addColorStop(1,'rgba(8,6,16,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,vw,84);ctx.fillStyle='#ece9fa'} // soft shade so the HUD text stays readable over the map
  const m=Math.max(0,S.time),dn=S.hs.filter(h=>h[5]).length;
  if(SIDE){ctx.font='14px Georgia';ctx.textAlign='left';ctx.fillStyle='#ece9fa';const sx=14+SA[3];
-  let ty=126;if(S.role=='spec'){ctx.fillText('Spectating',sx,ty);ty=146}
+  let ty=162;if(S.role=='spec'){ctx.fillText('Spectating',sx,ty);ty=146}
   ctx.font='13px Georgia';{const lf=S.hs.length-dn;ctx.fillText(`${lf} hunter${lf==1?'':'s'}`,sx,ty);ctx.fillText('left',sx,ty+16)}
   ctx.fillStyle='#ffd25a';ctx.fillText('Round',sx,ty+38);if(md=='r')ctx.fillText(`${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`,sx,ty+54);else{ctx.fillText(`${S.sc[0]+S.sc[1]+1} · first to ${S.sc[2]}`,sx,ty+54);scoreT(sx-4,ty+64,92,S.sc[0],S.sc[1])}
-  const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`;ctx.font='bold 22px Georgia';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(8,6,16,.85)';ctx.strokeText(ts,SA[3]+(vw-SA[1]-SA[3])/2,24+SA[0]);ctx.fillStyle='#ece9fa';ctx.fillText(ts,SA[3]+(vw-SA[1]-SA[3])/2,24+SA[0]);ctx.textAlign='left'}
+  {const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`,gh=true,tx=gh?sx:SA[3]+(vw-SA[1]-SA[3])/2,tyy=gh?34+SA[0]:24+SA[0];ctx.font=gh?'bold 34px Arial,Helvetica,sans-serif':'bold 22px Georgia';ctx.textAlign=gh?'left':'center';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(8,6,16,.85)';ctx.strokeText(ts,tx,tyy);ctx.fillStyle='#ece9fa';ctx.fillText(ts,tx,tyy);ctx.textAlign='left'}}
  else{const nh=S.hs.length-dn,lbl=`${S.role=='spec'?'Spectating   ':''}${nh} hunter${nh==1?'':'s'} remaining`,rtxt=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:(vw>=700?`Round ${S.sc[0]+S.sc[1]+1}  ·  first to ${S.sc[2]}`:`Round ${S.sc[0]+S.sc[1]+1}  ·  Ghost ${S.sc[0]} – ${S.sc[1]} Hunters  ·  first to ${S.sc[2]}`);let tx=TOUCH?206:128;
   if(vw>=700){const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`;ctx.save();ctx.font='bold 81px Arial,Helvetica,sans-serif';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(8,6,16,.85)';const ty=63+SA[0];ctx.strokeText(ts,tx,ty);ctx.fillStyle='#ece9fa';ctx.fillText(ts,tx,ty);tx+=ctx.measureText(ts).width+24;ctx.restore();ctx.fillText(lbl,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50);if(md!='r')scoreT(SA[3]+(vw-SA[1]-SA[3])/2+66,6+SA[0],112,S.sc[0],S.sc[1])}
   else{ctx.fillText(`${lbl.replace(' remaining','')}   ${m/60|0}:${String(m%60|0).padStart(2,'0')}`,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50)}
@@ -599,7 +599,7 @@ function draw(dt){
   rows.forEach((r,ri)=>{let tw=r.reduce((a,c2)=>a+c2.w+6,-6),x=(vw-tw)/2;const y=70+ri*22;
    for(const ch of r){ctx.fillStyle='rgba(27,24,50,.82)';ctx.strokeStyle=ch.p[0]==me?'#ffd25a':'#3a3560';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,ch.w,19,9);ctx.fill();ctx.stroke();ctx.fillStyle='#ece9fa';ctx.fillText(ch.t,x+8,y+14);x+=ch.w+6}})}
  if(SIDE){const bh=S.role=='ghost'?Math.max(60,Math.min(200,vh-224)):Math.min(vh-80,200),by=34+SA[0],x0=vw-26-SA[1];if(S.role!='hunter')vbar(x0,by,bh,S.hp/S.mx,'#ffd25a','HP');
-  if(S.role=='ghost'){vbar(x0-32,by,bh,S.ch,'#b48cff','Magic');vbar(x0-64,by,bh,S.dc<=0?1:1-S.dc/2,S.dc<=0?'#7cf2a0':'#6b6684','')}}
+  if(S.role=='ghost'){vbar(x0-32,by,bh,S.ch,'#b48cff','Magic')}}
  else if(S.role!='hunter')bar(vw-220,22,200,S.hp/S.mx,'#ffd25a','Ghost health'); // hunters read the ghost's energy from the number over the ghost instead
  if(S.role=='ghost'){if(S.st){ctx.fillStyle='#ffd25a';ctx.font='bold 18px Georgia';ctx.textAlign='center';ctx.fillText('Stunned!',vw/2,96)}if(!SIDE){bar(vw-220,50,200,S.ch,'#b48cff',(TOUCH?'Magic (hold the button)':'Magic (hold E)'));}}}
 let last=0;
