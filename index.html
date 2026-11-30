@@ -570,10 +570,14 @@ function draw(dt){
  if(TOUCH&&!SIDE){const gr=ctx.createLinearGradient(0,0,0,84);gr.addColorStop(0,'rgba(8,6,16,.78)');gr.addColorStop(1,'rgba(8,6,16,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,vw,84);ctx.fillStyle='#ece9fa'} // soft shade so the HUD text stays readable over the map
  const m=Math.max(0,S.time),dn=S.hs.filter(h=>h[5]).length;
  if(SIDE){ctx.font='14px Georgia';ctx.textAlign='left';ctx.fillStyle='#ece9fa';const sx=14+SA[3];
-  ctx.fillText({ghost:'Ghost',hunter:'Hunter',spec:'Spectating'}[S.role],sx,126);ctx.font='13px Georgia';ctx.fillText(`${dn}/${S.hs.length} fainted`,sx,146);
-  ctx.fillStyle='#ffd25a';ctx.fillText(md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`${S.sc[0]} – ${S.sc[1]} · first to ${S.sc[2]}`,sx,166);
+  let ty=126;if(S.role!='ghost'){ctx.fillText({hunter:'Hunter',spec:'Spectating'}[S.role],sx,ty);ty=146}
+  ctx.font='13px Georgia';{const lf=S.hs.length-dn;ctx.fillText(`${lf} hunter${lf==1?'':'s'}`,sx,ty);ctx.fillText('left',sx,ty+16)}
+  ctx.fillStyle='#ffd25a';if(md=='r')ctx.fillText(`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`,sx,ty+38);else{ctx.fillText(`Round ${S.sc[0]+S.sc[1]+1}`,sx,ty+38);ctx.fillText(`${S.sc[0]} – ${S.sc[1]} · first to ${S.sc[2]}`,sx,ty+54)}
   const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`;ctx.font='bold 22px Georgia';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(8,6,16,.85)';ctx.strokeText(ts,SA[3]+(vw-SA[1]-SA[3])/2,24+SA[0]);ctx.fillStyle='#ece9fa';ctx.fillText(ts,SA[3]+(vw-SA[1]-SA[3])/2,24+SA[0]);ctx.textAlign='left'}
- else{ ctx.fillText(`${{ghost:'Ghost',hunter:'Hunter',spec:'Spectating'}[S.role]}   ${m/60|0}:${String(m%60|0).padStart(2,'0')}   ${dn}/${S.hs.length} fainted`,TOUCH?206:128,28);ctx.fillStyle='#ffd25a';ctx.fillText(md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`Ghost ${S.sc[0]} – ${S.sc[1]} Hunters · first to ${S.sc[2]}`,TOUCH?206:128,50);ctx.fillStyle='#ece9fa';}
+ else{const nh=S.hs.length-dn,lbl=`${S.role=='ghost'?'':{hunter:'Hunter',spec:'Spectating'}[S.role]+'   '}${nh} hunter${nh==1?'':'s'} remaining`,rtxt=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`Round ${S.sc[0]+S.sc[1]+1}  ·  Ghost ${S.sc[0]} – ${S.sc[1]} Hunters  ·  first to ${S.sc[2]}`;let tx=TOUCH?206:128;
+  if(vw>=700){const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`;ctx.save();ctx.font='bold 81px Arial,Helvetica,sans-serif';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(8,6,16,.85)';const ty=63+SA[0];ctx.strokeText(ts,tx,ty);ctx.fillStyle='#ece9fa';ctx.fillText(ts,tx,ty);tx+=ctx.measureText(ts).width+24;ctx.restore();ctx.fillText(lbl,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50)}
+  else{ctx.fillText(`${lbl.replace(' remaining','')}   ${m/60|0}:${String(m%60|0).padStart(2,'0')}`,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50)}
+  ctx.fillStyle='#ece9fa'}
  if(md=='r'&&scores.length&&!SIDE){ // running points tally: one chip per player, top scorers first
   ctx.font='12px Georgia';ctx.textAlign='left';const rows=[[]],mw=vw-40;let rw=0;
   const chips=[...scores].filter(p=>!p[3]).sort((a,b)=>(b[4]||0)-(a[4]||0)).map(p=>{const t=`${p[0]==S.gid?'👻 ':''}${p[1]} ${p[4]||0}`;return{p,t,w:ctx.measureText(t).width+16}});
@@ -581,9 +585,9 @@ function draw(dt){
   rows.forEach((r,ri)=>{let tw=r.reduce((a,c2)=>a+c2.w+6,-6),x=(vw-tw)/2;const y=70+ri*22;
    for(const ch of r){ctx.fillStyle='rgba(27,24,50,.82)';ctx.strokeStyle=ch.p[0]==me?'#ffd25a':'#3a3560';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,ch.w,19,9);ctx.fill();ctx.stroke();ctx.fillStyle='#ece9fa';ctx.fillText(ch.t,x+8,y+14);x+=ch.w+6}})}
  if(SIDE){const bh=S.role=='ghost'?Math.max(60,Math.min(200,vh-224)):Math.min(vh-80,200),by=34+SA[0],x0=vw-26-SA[1];if(S.role!='hunter')vbar(x0,by,bh,S.hp/S.mx,'#ffd25a','HP');
-  if(S.role=='ghost'){vbar(x0-32,by,bh,S.ch,'#b48cff','Magic');vbar(x0-64,by,bh,S.dc<=0?1:1-S.dc/2,S.dc<=0?'#7cf2a0':'#6b6684','Dash')}}
+  if(S.role=='ghost'){vbar(x0-32,by,bh,S.ch,'#b48cff','Magic');vbar(x0-64,by,bh,S.dc<=0?1:1-S.dc/2,S.dc<=0?'#7cf2a0':'#6b6684','')}}
  else if(S.role!='hunter')bar(vw-220,22,200,S.hp/S.mx,'#ffd25a','Ghost health'); // hunters read the ghost's energy from the number over the ghost instead
- if(S.role=='ghost'){if(S.st){ctx.fillStyle='#ffd25a';ctx.font='bold 18px Georgia';ctx.textAlign='center';ctx.fillText('Stunned!',vw/2,96)}if(!SIDE){bar(vw-220,50,200,S.ch,'#b48cff',(TOUCH?'Magic (hold the button)':'Magic (hold E)'));ctx.fillStyle=S.dc<=0?'#7cf2a0':'#6b6684';ctx.fillText('Dash',vw-268,61)}}}
+ if(S.role=='ghost'){if(S.st){ctx.fillStyle='#ffd25a';ctx.font='bold 18px Georgia';ctx.textAlign='center';ctx.fillText('Stunned!',vw/2,96)}if(!SIDE){bar(vw-220,50,200,S.ch,'#b48cff',(TOUCH?'Magic (hold the button)':'Magic (hold E)'));}}}
 let last=0;
 (function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;draw(dt);requestAnimationFrame(loop)})(0);
 </script></body></html>
