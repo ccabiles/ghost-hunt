@@ -24,7 +24,7 @@ button.sel{background:var(--acc);color:#1a1530}
 #fs{position:fixed;top:calc(19px + env(safe-area-inset-top,0px));left:150px;display:none;padding:6px 10px;font-size:16px;line-height:1.3}#fstip{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top,0px));z-index:30;max-width:84vw;background:rgba(27,24,50,.95);border:2px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:15px;text-align:center;display:none}
 #leave .li{display:none}@media(pointer:coarse){#leave .lt{display:none}#leave .li{display:inline;font-size:20px;line-height:1}}
 #leave{position:fixed;top:calc(19px + env(safe-area-inset-top,0px));left:12px;display:none;padding:5px 12px;font-size:14px}
-.hostbar{display:inline-block;margin:0 auto 10px;padding:5px 16px;border:1px solid var(--acc);border-radius:16px;font-size:16px;color:var(--acc);background:rgba(255,210,90,.08)}.hostc{border-color:var(--acc)!important;color:var(--acc)!important}
+.ovc{display:inline-block;min-width:1.2em;font-size:1.6em;color:#ffd25a}.tchart{margin:6px auto 10px;border-collapse:collapse;min-width:200px}.tchart caption{font-weight:bold;font-size:20px;padding-bottom:6px}.tchart th,.tchart td{border:2px solid #6d6798;padding:6px 26px;text-align:center}.tchart th{font-size:28px}.tchart td{font-size:32px;font-weight:bold;color:#ffd25a}.lnote{margin:4px 0 10px;color:#ffd25a}.hostbar{display:inline-block;margin:0 auto 10px;padding:5px 16px;border:1px solid var(--acc);border-radius:16px;font-size:16px;color:var(--acc);background:rgba(255,210,90,.08)}.hostc{border-color:var(--acc)!important;color:var(--acc)!important}
 .chip{display:inline-block;padding:0 8px;border:1px solid var(--mut);border-radius:10px;font-size:13px;color:var(--mut);margin-left:6px}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .aw{opacity:0;animation:fade .6s both}
@@ -91,8 +91,9 @@ const CT='<div class="guide"><div class="gc"><h3>🔦 Hunters</h3><div class="ct
 const CONTROLS=TOUCH?CT:CK;
 let edges=null,grid=null,W=0,H=0,PW=0,PH=0,base=null,sc=1,ox=0,oy=0;
 const fog=document.createElement('canvas'),fc=fog.getContext('2d');
+let camA=null;
 const names={},D={},DG={x:0,y:0,tx:0,ty:0,vis:0},keys={},mouse={x:0,y:0,down:false};
-let me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
+let ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
 let live=true;
 const ws=(()=>{try{if(!/^https?:$/.test(location.protocol)||!location.host)throw 0;return new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host)}catch(e){live=false;return{readyState:0,send(){}}}})();
 const wall=(x,y)=>{const tx=x/T|0,ty=y/T|0;return x<0||y<0||tx>=W||ty>=H||grid[ty][tx]};
@@ -283,7 +284,7 @@ function menu(){
   $('jn').onclick=join;$('nm').onkeydown=e=>{if(e.key=='Enter')join()};return}
  const mine=(scores.find(p=>p[0]==me)||[])[2]=='g'?'g':'h',score=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`Ghost ${ms[0]} – ${ms[1]} Hunters (first to ${ms[2]} rounds)`;
  if(ph=='over'){
-  m.innerHTML=`<h1>${esc(msg)}</h1><p><b>${score}</b></p><p>${fin?'<b>'+esc(fin)+'</b> Match awards next…':'The next round starts shortly.'}</p>`;return}
+  m.innerHTML=`<h1>${esc(msg)}</h1>${md=='r'?`<p><b>${score}</b></p>`:`<table class="tchart"><caption>Score</caption><tr><th>👻</th><th>🔦</th></tr><tr><td>${ms[0]}</td><td>${ms[1]}</td></tr></table><p>Round ${ms[0]+ms[1]+(fin?0:1)} · first to ${ms[2]}</p>`}<p>${fin?'<b>'+esc(fin)+'</b><br>Match awards in':'Next round starts in'} <b id="ovc" class="ovc">${Math.max(0,Math.ceil((ovEnd-Date.now())/1000))}</b></p>`;return}
  if(ph=='awards'){
   if(!awT)awT=Date.now();const el=(Date.now()-awT)/1000;
   const card=(i,ico,title,a,unit)=>`<div class="aw" style="animation-delay:${Math.max(0,.4+i*1.1-el)}s"><div class="ico">${ico}</div><div><b>${title}</b><br>${a?esc(a[0])+' · '+a[1]+' '+unit:'Nobody this match'}</div></div>`;
@@ -301,7 +302,7 @@ function menu(){
   const len=host==me?`<div class="slw"><b id="slv">${ltxt(lv)}</b><input type="range" id="rsl" min="1" max="10" step="1" value="${lv}"><div class="slt">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span>${n}</span>`).join('')}</div></div>`:`<p>Match: ${gm=='r'?rn+(rn==1?' round':' rounds')+', most points wins':bo==1?'quick game (1 round)':'best of '+bo+' (first to '+((bo>>1)+1)+' rounds)'}</p>`;
   const noG=gm=='c'&&!scores.some(p=>!p[3]&&p[2]=='g');
   const hn=(scores.find(p=>p[0]==host)||[])[1],hostBar=hn?`<div class="hostbar">👑 Host: <b>${host==me?'You':esc(hn)}</b></div>`:'';
-  m.innerHTML=`<h1>Waiting room</h1>${hostBar}${lastM?`<p><b>Last match:</b> ${esc(lastM)}</p>`:''}<details ${help?'open':''}><summary>How to play</summary>${CONTROLS}</details>${modeCards}${roles}<ol>${list}</ol>${len}`+
+  m.innerHTML=`<h1>Waiting room</h1>${hostBar}${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}${lastM?`<p><b>Last match:</b> ${esc(lastM)}</p>`:''}<details ${help?'open':''}><summary>How to play</summary>${CONTROLS}</details>${modeCards}${roles}<ol>${list}</ol>${len}`+
    (host==me?`<button id="go" ${scores.length<2||noG?'disabled':''}>Start the match</button>${scores.length<2?'<p>Needs at least 2 players: 1 ghost and 1 hunter.</p>':noG?'<p>Someone needs to choose “I’ll be the ghost” before the match can start.</p>':''}`:'<p>Waiting for the host to start…</p>')}
  const dt=m.querySelector('details');if(dt)dt.ontoggle=()=>{help=dt.open};
  m.querySelectorAll('button[data-gm]').forEach(b=>b.onclick=()=>ws.send(JSON.stringify({t:'gm',v:b.dataset.gm})));
@@ -313,7 +314,7 @@ function join(){if(ws.readyState==1)ws.send(JSON.stringify({t:'join',name:$('nm'
 ws.onmessage=e=>{const m=JSON.parse(e.data);
  if(m.t=='m'){WN=m.wn;STRP=m.st;for(const k in D)delete D[k];DG.vis=0;buildMap(m.g,m.sd,m.ob,m.ru,m.rm)}
  else if(m.t=='l'){if(m.ph=='over'&&ph!='over'&&m.rk=='g')sfx('ck'+(1+Math.random()*4|0),.9);else if(m.ph=='over'&&ph!='over'&&m.rk=='h')sfx('angel',.85); // ghost won: one of four cackles; hunters killed the ghost: angelic choir
-  me=m.me;host=m.host;ph=m.ph;msg=m.msg;scores=m.ps;ms=m.ms;fin=m.fin;lastM=m.last;bo=m.bo;rn=m.rn||5;rd=m.rd||[0,5];md=m.md||'r';gm=m.gm||'r';mp=m.mp;aw=m.aw;if(ph!='awards')awT=0;if(ph=='play'&&me)musStart();else musStop();m.ps.forEach(p=>names[p[0]]=p[1]);menu()}
+  me=m.me;host=m.host;ph=m.ph;msg=m.msg;scores=m.ps;ms=m.ms;fin=m.fin;lastM=m.last;ovEnd=m.ov?Date.now()+m.ov:0;bo=m.bo;rn=m.rn||5;rd=m.rd||[0,5];md=m.md||'r';gm=m.gm||'r';mp=m.mp;aw=m.aw;if(ph!='awards')awT=0;if(ph=='play'&&me)musStart();else musStop();m.ps.forEach(p=>names[p[0]]=p[1]);menu()}
  else if(m.t=='full')alert('The game is full (15 players).');
  else if(m.t=='s'){const pS=S;sfxScan(pS,m);if(m.mb&&m.mb.length&&!(pS&&pS.mb&&pS.mb.length))sfx('zap',.8);
   // the ghost is close (the ? or ! appears): this hunter alone hears one of ten ghostly whispers/breaths, at most once every 8s
@@ -460,6 +461,13 @@ let SA=[0,0,0,0];const saEl=document.createElement('div');saEl.style.cssText='po
 function saRead(){const s=getComputedStyle(saEl);SA=[parseFloat(s.paddingTop)||0,parseFloat(s.paddingRight)||0,parseFloat(s.paddingBottom)||0,parseFloat(s.paddingLeft)||0]}
 saRead();addEventListener('resize',()=>{saRead();setTimeout(saRead,300)});addEventListener('orientationchange',()=>{saRead();setTimeout(saRead,300);setTimeout(saRead,800)});
 const SMK=[];let smkAcc=0,hpDisp=100,hpFade=0;
+setInterval(()=>{const e=$('ovc');if(e&&ovEnd)e.textContent=Math.max(0,Math.ceil((ovEnd-Date.now())/1000))},200);
+// mode 2 score as a small T-chart: title, then a ghost column and a hunters (flashlight) column
+function scoreT(x,y,w,a,b){const h=58,mid=x+w/2;ctx.save();ctx.fillStyle='rgba(8,6,16,.6)';ctx.strokeStyle='rgba(236,233,250,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x+6,y+17);ctx.lineTo(x+w-6,y+17);ctx.moveTo(mid,y+17);ctx.lineTo(mid,y+h-5);ctx.stroke();
+ ctx.fillStyle='#ece9fa';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='bold 12px Georgia';ctx.fillText('Score',mid,y+13);
+ ctx.font='15px Georgia';ctx.fillText('👻',x+w/4,y+36);ctx.fillText('🔦',x+w*3/4,y+36);
+ ctx.font='bold 17px Georgia';ctx.fillStyle='#ffd25a';ctx.fillText(a,x+w/4,y+h-6);ctx.fillText(b,x+w*3/4,y+h-6);ctx.restore()}
 function vbar(x,y,h,f,col,label){ctx.fillStyle='#2a2548';ctx.fillRect(x,y,12,h);ctx.fillStyle=col;const fh=h*Math.max(0,Math.min(1,f));ctx.fillRect(x,y+h-fh,12,fh);ctx.strokeStyle='rgba(236,233,250,.35)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,11,h-1);ctx.fillStyle='#ece9fa';ctx.font='11px Georgia';ctx.textAlign='center';ctx.fillText(label,x+6,y-5);ctx.textAlign='left'}
 function bar(x,y,w,f,col,label){ctx.fillStyle='#2a2548';ctx.fillRect(x,y,w,12);ctx.fillStyle=col;ctx.fillRect(x,y,w*Math.max(0,Math.min(1,f)),12);ctx.fillStyle='#ece9fa';ctx.font='13px Georgia';ctx.textAlign='left';ctx.fillText(label,x,y-5)}
 
@@ -489,6 +497,11 @@ function draw(dt){
  for(const id in D){const e=D[id];e.x+=(e.tx-e.x)*k;e.y+=(e.ty-e.y)*k}
  DG.x+=(DG.tx-DG.x)*k;DG.y+=(DG.ty-DG.y)*k;
  const aw=vw-SA[1]-SA[3];sc=Math.min(aw/PW,(vh-top-SA[2])/PH);ox=SA[3]+(aw-PW*sc)/2;oy=top+(vh-top-SA[2]-PH*sc)/2;
+ // start of round: the camera glides in on the ghost while the banner announces it, then glides back out once it has faded away
+ {const e0=S.ph=='play'?180-S.time:99,ez=x=>x*x*(3-2*x);
+  if(e0<5&&DG.vis)camA={x:DG.x,y:DG.y};
+  const zt=e0<.6?0:e0<2?ez((e0-.6)/1.4):e0<5?1:e0<6.2?1-ez((e0-5)/1.2):0;
+  if(zt>0&&camA){const s0=sc,s2=Math.max(s0*3,2.2);sc=s0+(s2-s0)*zt;const cx=SA[3]+aw/2,cy=top+(vh-top-SA[2])/2;ox=ox*(1-zt)+(cx-camA.x*sc)*zt;oy=oy*(1-zt)+(cy-camA.y*sc)*zt}}
  ctx.setTransform(d*sc,0,0,d*sc,d*ox,d*oy);ctx.drawImage(base,0,0);
  const lt=S.lt,act=!!lt&&lt[1]>=1.5&&lt[1]<2.7,warn=!!lt&&lt[1]<1.5,hv=S.role=='hunter'&&S.ph=='play',my=D[me],hs=S.hs.map(h=>D[h[0]]).filter(Boolean),el=180-S.time,
   lit=el<5?1:Math.max(0,1-(el-5)/.5)*(Math.sin(el*50)>-.2?1:.3); // the whole mansion is lit for the first 5s, then the lights go out with a flicker
@@ -540,7 +553,8 @@ function draw(dt){
   ctx.fillRect(bx-w*.36,by-4,w*.72,10);ctx.beginPath();ctx.arc(bx+w*.36,by+3,8,0,7);ctx.arc(bx-w*.36,by+3,8,0,7);ctx.fill();
   ctx.beginPath();ctx.arc(bx+10,by+17,3.6,0,7);ctx.fill();ctx.beginPath();ctx.arc(bx+16,by+24,2.2,0,7);ctx.fill();
   ctx.fillStyle='#3a3552';ctx.textAlign='center';ctx.fillText(txt,bx,by+4);ctx.textAlign='left';ctx.restore()}
- if(DG.vis){const gl=ctx.createRadialGradient(DG.x,DG.y,2,DG.x,DG.y,30);gl.addColorStop(0,'rgba(255,210,90,.45)');gl.addColorStop(1,'rgba(255,210,90,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(DG.x,DG.y,30,0,7);ctx.fill();ghostShape(DG.x,DG.y)}
+ const gfa=(S.role!='ghost'&&S.ph=='play'&&el<5)?(el<3.8?1:Math.max(0,(5-el)/1.2)):1; // hunters watch the ghost fade away over the last 1.2s of its reveal
+ if(DG.vis&&gfa>0){ctx.save();ctx.globalAlpha=gfa;const gl=ctx.createRadialGradient(DG.x,DG.y,2,DG.x,DG.y,30);gl.addColorStop(0,'rgba(255,210,90,.45)');gl.addColorStop(1,'rgba(255,210,90,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(DG.x,DG.y,30,0,7);ctx.fill();ghostShape(DG.x,DG.y);ctx.restore()}
  // smoke puffs rise off the ghost while a flashlight beam is burning it
  if(S.gl&&DG.vis){smkAcc+=dt*55;while(smkAcc>=1){smkAcc--;SMK.push({x:DG.x+(Math.random()-.5)*14,y:DG.y+(Math.random()-.3)*12,vx:(Math.random()-.5)*26,vy:-(24+Math.random()*34),l:0,L:.8+Math.random()*.8,r:6+Math.random()*5,w:Math.random()*6})}}
  for(let i=SMK.length-1;i>=0;i--){const p=SMK[i];p.l+=dt;if(p.l>=p.L){SMK.splice(i,1);continue}const k=p.l/p.L;p.x+=(p.vx+Math.sin(p.l*5+p.w)*10)*dt;p.y+=p.vy*dt;const r=p.r*(1+k*2.6),al=.8*Math.pow(1-k,1.2);const sg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);sg.addColorStop(0,`rgba(205,200,220,${al})`);sg.addColorStop(1,'rgba(150,145,170,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill()}
@@ -551,7 +565,7 @@ function draw(dt){
    ctx.save();ctx.globalAlpha=f;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${fs}px Georgia`;ctx.lineWidth=fs*.16;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.lineJoin='round';const txt=`${v}`;ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y);ctx.restore()}}
  if(S.ph=='play'&&el<5){const a=Math.max(0,Math.min(1,5-el));ctx.globalAlpha=a;ctx.font='bold 13px Georgia';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='#ece9fa';
   for(const h of hs){const n=names[h.id]||'';ctx.strokeText(n,h.x,h.y+27);ctx.fillText(n,h.x,h.y+27)}
-  if(DG.vis&&names[S.gid]){ctx.strokeText(names[S.gid],DG.x,DG.y+28);ctx.fillText(names[S.gid],DG.x,DG.y+28)}
+  if(DG.vis&&gfa>0&&names[S.gid]){ctx.save();ctx.globalAlpha=gfa;ctx.strokeText(names[S.gid],DG.x,DG.y+28);ctx.fillText(names[S.gid],DG.x,DG.y+28);ctx.restore()}
   ctx.globalAlpha=1}
  if(lt){const s=lt[0];
   if(warn){ctx.fillStyle=`rgba(190,220,255,${.35+.35*Math.sin(lt[1]*22)})`;for(const[x,y,w,h]of WN[s])ctx.fillRect(x,y,w,h)}
@@ -570,12 +584,12 @@ function draw(dt){
  if(TOUCH&&!SIDE){const gr=ctx.createLinearGradient(0,0,0,84);gr.addColorStop(0,'rgba(8,6,16,.78)');gr.addColorStop(1,'rgba(8,6,16,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,vw,84);ctx.fillStyle='#ece9fa'} // soft shade so the HUD text stays readable over the map
  const m=Math.max(0,S.time),dn=S.hs.filter(h=>h[5]).length;
  if(SIDE){ctx.font='14px Georgia';ctx.textAlign='left';ctx.fillStyle='#ece9fa';const sx=14+SA[3];
-  let ty=126;if(S.role!='ghost'){ctx.fillText({hunter:'Hunter',spec:'Spectating'}[S.role],sx,ty);ty=146}
+  let ty=126;if(S.role=='spec'){ctx.fillText('Spectating',sx,ty);ty=146}
   ctx.font='13px Georgia';{const lf=S.hs.length-dn;ctx.fillText(`${lf} hunter${lf==1?'':'s'}`,sx,ty);ctx.fillText('left',sx,ty+16)}
-  ctx.fillStyle='#ffd25a';if(md=='r')ctx.fillText(`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`,sx,ty+38);else{ctx.fillText(`Round ${S.sc[0]+S.sc[1]+1}`,sx,ty+38);ctx.fillText(`${S.sc[0]} – ${S.sc[1]} · first to ${S.sc[2]}`,sx,ty+54)}
+  ctx.fillStyle='#ffd25a';ctx.fillText('Round',sx,ty+38);if(md=='r')ctx.fillText(`${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`,sx,ty+54);else{ctx.fillText(`${S.sc[0]+S.sc[1]+1} · first to ${S.sc[2]}`,sx,ty+54);scoreT(sx-4,ty+64,92,S.sc[0],S.sc[1])}
   const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`;ctx.font='bold 22px Georgia';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(8,6,16,.85)';ctx.strokeText(ts,SA[3]+(vw-SA[1]-SA[3])/2,24+SA[0]);ctx.fillStyle='#ece9fa';ctx.fillText(ts,SA[3]+(vw-SA[1]-SA[3])/2,24+SA[0]);ctx.textAlign='left'}
- else{const nh=S.hs.length-dn,lbl=`${S.role=='ghost'?'':{hunter:'Hunter',spec:'Spectating'}[S.role]+'   '}${nh} hunter${nh==1?'':'s'} remaining`,rtxt=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`Round ${S.sc[0]+S.sc[1]+1}  ·  Ghost ${S.sc[0]} – ${S.sc[1]} Hunters  ·  first to ${S.sc[2]}`;let tx=TOUCH?206:128;
-  if(vw>=700){const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`;ctx.save();ctx.font='bold 81px Arial,Helvetica,sans-serif';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(8,6,16,.85)';const ty=63+SA[0];ctx.strokeText(ts,tx,ty);ctx.fillStyle='#ece9fa';ctx.fillText(ts,tx,ty);tx+=ctx.measureText(ts).width+24;ctx.restore();ctx.fillText(lbl,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50)}
+ else{const nh=S.hs.length-dn,lbl=`${S.role=='spec'?'Spectating   ':''}${nh} hunter${nh==1?'':'s'} remaining`,rtxt=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:(vw>=700?`Round ${S.sc[0]+S.sc[1]+1}  ·  first to ${S.sc[2]}`:`Round ${S.sc[0]+S.sc[1]+1}  ·  Ghost ${S.sc[0]} – ${S.sc[1]} Hunters  ·  first to ${S.sc[2]}`);let tx=TOUCH?206:128;
+  if(vw>=700){const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`;ctx.save();ctx.font='bold 81px Arial,Helvetica,sans-serif';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(8,6,16,.85)';const ty=63+SA[0];ctx.strokeText(ts,tx,ty);ctx.fillStyle='#ece9fa';ctx.fillText(ts,tx,ty);tx+=ctx.measureText(ts).width+24;ctx.restore();ctx.fillText(lbl,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50);if(md!='r')scoreT(SA[3]+(vw-SA[1]-SA[3])/2+66,6+SA[0],112,S.sc[0],S.sc[1])}
   else{ctx.fillText(`${lbl.replace(' remaining','')}   ${m/60|0}:${String(m%60|0).padStart(2,'0')}`,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50)}
   ctx.fillStyle='#ece9fa'}
  if(md=='r'&&scores.length&&!SIDE){ // running points tally: one chip per player, top scorers first

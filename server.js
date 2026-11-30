@@ -165,9 +165,10 @@ const send=(p,o)=>{if(p.ws.readyState==1)p.ws.send(JSON.stringify(o))};
 const hostId=()=>{for(const p of P.values())if(!p.away)return p.id;return P.keys().next().value}; // the longest-present player who is still here (someone who pressed Leave mid-match doesn't hold the host role)
 const hunters=()=>[...P.values()].filter(p=>p.rd&&p.id!=R.gid);
 // players who left mid-match (p.away) see the lobby while the match carries on without them
+let overEnd=0; // when the round-over screen ends (ms timestamp), so every screen can show the countdown
 function lobby(){
  const ps=[...P.values()].map(p=>[p.id,p.name,p.pref,p.away?1:0,p.pts||0]);
- for(const p of P.values())send(p,{t:'l',ps,host:hostId(),ph:p.away?'lobby':ph,mp:ph=='lobby'?0:ph=='awards'?2:1,msg,ms:[M.g,M.h,M.t],fin:M.fin,last:M.last,aw:M.aw,bo,rn,rk:ph=='over'?lastK:'',me:p.id,gm,rd:[M.r||0,M.rt||rn],md:M.mode||gm})}
+ for(const p of P.values())send(p,{t:'l',ps,host:hostId(),ph:p.away?'lobby':ph,mp:ph=='lobby'?0:ph=='awards'?2:1,msg,ms:[M.g,M.h,M.t],fin:M.fin,last:M.last,aw:M.aw,bo,rn,rk:ph=='over'?lastK:'',ov:ph=='over'?Math.max(0,overEnd-Date.now()):0,me:p.id,gm,rd:[M.r||0,M.rt||rn],md:M.mode||gm})}
 function toLobby(m){ph='lobby';msg=m||'';for(const p of P.values()){p.away=false;p.rd=false}M.g=M.h=0;lobby()}
 function startMatch(){
  const act=[...P.values()].filter(p=>!p.away);
@@ -176,10 +177,12 @@ function startMatch(){
  M={g:0,h:0,t:(bo>>1)+1,fin:'',last:'',aw:null,used:new Set(),mode:gm,r:0,rt:rn};
  for(const p of P.values()){p.st={dmg:0,fa:0,rv:0};p.pts=0} // match-long stats for the awards
  begin()}
+// the ghost walked out: in random-turns mode the round is called off (no score) and the next one gets a new ghost from whoever is left; in choose-your-role mode everyone goes back to the waiting room
+function ghostGone(){if(M.mode=='r')end('The ghost left: round cancelled, a new ghost will be chosen','x');else toLobby('The ghost left: back to the waiting room')}
 function leave(p){
  if(ph=='lobby'||p.away)return;
  const wasG=ph=='play'&&p.id==R.gid;p.away=true;p.rd=false;p.on=false;
- if(ph=='play'&&(wasG||!hunters().length))end('A player left: round cancelled','x');else lobby()}
+ if(ph=='play'&&(wasG||!hunters().length))(wasG?ghostGone():toLobby('No hunters left: back to the waiting room'));else lobby()}
 
 function begin(){
  const act=[...P.values()].filter(p=>!p.away);
@@ -216,7 +219,7 @@ function end(m,k){ // k: h hunters win the round, g ghost wins the round, x canc
   M.last=M.fin;
   const top=k2=>{let b=null;for(const p of P.values())if(p.st[k2]>0&&(!b||p.st[k2]>b.st[k2]))b=p;return b?[b.name,Math.round(b.st[k2])]:null};
   M.aw={bh:top('dmg'),sc:top('fa'),ls:top('rv')}}
- snap();lobby();
+ overEnd=Date.now()+(done?6000:8000);snap();lobby();
  setTimeout(()=>{if(ph!='over')return;if(done)awards();else begin()},done?6000:8000)}
 
 // walking distance (in tiles, 4-way, around corners but never through walls) from a point: the "?" / "!" only count hunters the ghost could reach by an open path
@@ -233,7 +236,7 @@ function snap(){
 setInterval(()=>{
  if(ph!='play')return;
  const dt=1/30,g=R.g,gp=P.get(R.gid),hs=hunters();
- if(!gp)return end('The ghost left: round cancelled','x');
+ if(!gp)return ghostGone();
  R.time-=dt;R.ring=Math.max(0,R.ring-dt);
  // magic circles: after MCT seconds every hunter standing inside one (with a clear line to its centre) loses all battery
  for(const m of R.mcs)m.t+=dt;
@@ -314,7 +317,7 @@ wss.on('connection',ws=>{
   else if(p&&m.t=='start'&&ph=='lobby'&&p.id==hostId())startMatch()});
  ws.on('close',()=>{if(!p)return;P.delete(p.id);
   if(!P.size){gm='r';rn=5;bo=5;if(ph!='lobby'){ph='lobby';R=null;msg=''}return} // everyone left: the next group starts fresh in Mode 1
-  if(ph=='play'&&(p.id==R.gid||!hunters().length))end('A player left: round cancelled','x');else if(ph=='awards'&&[...P.values()].every(q=>q.away))toLobby('');else lobby()})});
+  if(ph=='play'&&(p.id==R.gid||!hunters().length))(p.id==R.gid?ghostGone():toLobby('No hunters left: back to the waiting room'));else if(ph=='awards'&&[...P.values()].every(q=>q.away))toLobby('');else lobby()})});
 // drop connections that went silent (a sleeping phone, lost signal): otherwise a vanished host would keep the host role and nobody else could start
 setInterval(()=>{for(const w of wss.clients){if(w.alive===false){w.terminate();continue}w.alive=false;try{w.ping()}catch(e){}}},10000);
 srv.listen(PORT,()=>console.log('Ghost Hunt running on port '+PORT));
