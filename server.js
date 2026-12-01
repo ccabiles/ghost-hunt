@@ -199,7 +199,7 @@ function begin(){
  else{const vol=act.filter(p=>p.pref=='g'),pool=vol.length?vol:act;gp=pool.find(p=>p.id>lastG)||pool[0]}
  lastG=gp.id;
  const gid=gp.id,n=act.length-1,[gx,gy]=tc(FL.reduce((a,b)=>Math.hypot(b[0]*T+T/2-W*T/2,b[1]*T+T/2-H*T/2)<Math.hypot(a[0]*T+T/2-W*T/2,a[1]*T+T/2-H*T/2)?b:a)),hp=80+14*n;
- R={fc:0,fb:0,lastF:0,hf:0,gid,time:180,lt:null,nf:10,ring:0,mcs:[],mb:[],pk:[],spawn:5,al:null,K:Math.min(12,Math.max(5,Math.ceil(n*.8))),g:{x:gx,y:gy,r:9,hp,max:hp,dash:0,dcd:0,charge:0,lit:0,stun:0,vis:7,fcd:0}}; // the ghost starts in the middle of the map, visible for 5s
+ R={fc:0,fb:0,lastF:0,hf:0,gid,time:300,lt:null,nf:10,ring:0,mcs:[],mb:[],pk:[],spawn:5,al:null,K:Math.min(12,Math.max(5,Math.ceil(n*.8))),g:{x:gx,y:gy,r:9,hp,max:hp,dash:0,dcd:0,charge:0,lit:0,stun:0,vis:7,fcd:0}}; // the ghost starts in the middle of the map, visible for 5s
  for(let i=0;i<R.K;i++){const[x,y]=tc(pick(()=>true));R.pk.push({x,y})}
  R.sp=25+Math.random()*20;
  gp.st.gr++;for(const p of P.values()){p.rvr=0;p.rd=!p.away;p.down=false;p.rev=0;p.bat=100;p.sup=0;p.on=false;p.revs=0;p.drag=0;if(p.rd&&p.id!=gid)[p.x,p.y]=tc(pick(([x,y])=>Math.hypot(x*T+T/2-gx,y*T+T/2-gy)>260))}
@@ -287,7 +287,7 @@ if(R.al&&(R.al.t-=dt)<=0)R.al=null;
   if(R.lt.t>=2.7)R.lt=null}
  else{R.nf-=dt;if(R.nf<=0){R.lt={s:Math.random()*4|0,t:0,hit:0};R.nf=14+Math.random()*10}}
  for(const h of hs){
-  if(h.down){if(!h.rbeam)h.rev=Math.max(0,h.rev-.1*dt);h.rbeam=0;continue}
+  if(h.down){h.rbeam=0;continue}
   const i=h.in,l=Math.hypot(i.kx,i.ky)||1;
   const hx0=h.x,hy0=h.y;move(h,i.kx/l*105*dt,i.ky/l*105*dt);h.st.dist+=Math.hypot(h.x-hx0,h.y-hy0);h.ang=i.ang;h.on=!!i.on&&h.bat>0;
   if(h.sup>0){h.sup-=dt;if(h.sup<=0){h.sup=0;h.bat=Math.min(h.bat,100)}}
@@ -311,7 +311,7 @@ if(R.al&&(R.al.t-=dt)<=0)R.al=null;
   if(hit(h,g)){n++;hb.push(h);ne+=wt(h)}
   for(const o of hs)if(o.down&&hit(h,o)){o.rev+=dt/10*(h.sup>0?1.25:1);o.rbeam=1;if(o.rev>=1){if(dist(o,g)<200)o.st.cl++;o.rvr=1;o.down=false;o.rev=0;o.bat=Math.max(o.bat,40);o.drag=0;h.revs++;h.st.rv++}}}
  if(n){const dm=9*Math.pow(ne,.75)*dt;g.hp-=dm;gp.st.tk+=dm;gp.st.fire+=dt;if(!R.fb){R.fb=1;hb.reduce((a,b)=>wt(b)>wt(a)?b:a).st.fb++}for(const h of hb)h.st.dmg+=dm*wt(h)/ne;g.lit=.25;if(g.fcd<=0){g.stun=Math.max(g.stun,Math.min(1.2,.5+.15*n));g.fcd=3.5}}else g.lit=Math.max(0,g.lit-dt);
- if(180-R.time>7){if(n)R.hf=0;else{R.hf+=dt;gp.st.hide=Math.max(gp.st.hide,R.hf)}}
+ if(300-R.time>7){if(n)R.hf=0;else{R.hf+=dt;gp.st.hide=Math.max(gp.st.hide,R.hf)}}
  for(const h of hs)if(!h.down&&dist(h,g)<19){h.down=true;h.on=false;h.rev=0;h.drag=2.5;h.dragd=192;chg=true;h.st.fa++;R.fc++;R.lastF=h.id;gp.st.fr=Math.max(gp.st.fr,R.fc)}
  if(chg)R.al={n:hs.filter(h=>!h.down).length,t:3};
  if(g.hp<=0)end('The hunters win!','h');
