@@ -295,12 +295,13 @@ if(R.al&&(R.al.t-=dt)<=0)R.al=null;
   for(let k=R.pk.length-1;k>=0;k--)if(dist(h,R.pk[k])<18){if(R.pk[k].s){h.sup=SUPT;h.bat=150;h.st.sup++}else{h.st.bat++;if(h.bat<100)h.bat=Math.min(100,h.bat+60)};R.pk.splice(k,1)}}
  if(R.pk.filter(q=>!q.s).length<R.K){R.spawn-=dt;if(R.spawn<=0){R.spawn=4;const[x,y]=tc(pick(()=>true));R.pk.push({x,y})}}else R.spawn=4;
  if(!R.pk.some(q=>q.s)&&!hs.some(h=>h.sup>0)){R.sp-=dt;if(R.sp<=0){R.sp=40+Math.random()*30;const[x,y]=tc(pick(()=>true));R.pk.push({x,y,s:1})}}
- g.stun=Math.max(0,g.stun-dt);g.vis=Math.max(0,g.vis-dt);g.fcd=Math.max(0,g.fcd-dt);
+ const wasSt=g.stun>0;g.stun=Math.max(0,g.stun-dt);if(wasSt&&g.stun<=0)g.boost=1.2;g.boost=Math.max(0,(g.boost||0)-dt); // when a stun wears off the ghost gets a short burst of speed to try to escape
+ g.vis=Math.max(0,g.vis-dt);g.fcd=Math.max(0,g.fcd-dt);
  const ip=g.stun>0?{kx:0,ky:0,dash:0,ch:0}:gp.in;if(g.stun>0)g.charge=0;g.dash=Math.max(0,g.dash-dt);g.dcd=Math.max(0,g.dcd-dt);
  if(ip.ch)g.charge=Math.min(1,g.charge+dt/10);
  else{if(g.charge>=1)castMagic(hs,g);g.charge=0}
  if(ip.dash&&g.dcd<=0&&!ip.ch){g.dash=.25;g.dcd=2;gp.st.dsh++}
- const l=Math.hypot(ip.kx,ip.ky)||1,sp=115*(ip.ch?.45:1)*(g.dash>0?2.6:1)*(g.lit>0?.75:1); // a ghost caught in a beam slows down a quarter
+ const l=Math.hypot(ip.kx,ip.ky)||1,sp=115*(ip.ch?.45:1)*(g.dash>0?2.6:g.boost>0?1.6:1);
  const gx0=g.x,gy0=g.y;move(g,ip.kx/l*sp*dt,ip.ky/l*sp*dt);gp.st.dist+=Math.hypot(g.x-gx0,g.y-gy0);
  // a hunter who just fainted is dragged along with the ghost for up to 2.5s or 192px
  const gdx=g.x-gx0,gdy=g.y-gy0;
