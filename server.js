@@ -155,7 +155,7 @@ const SUPT=30,sk=h=>h.sup>0?1.3:1,wt=h=>pw(h)*(h.sup>0?1.25:1);
 const hit=(h,o)=>{const dx=o.x-h.x,dy=o.y-h.y,d=Math.hypot(dx,dy);if(d>RANGE*pw(h)*sk(h))return false;if(d<14)return true;
  return Math.abs(angd(Math.atan2(dy,dx),h.ang))<HALF*sk(h)&&los(h.x,h.y,o.x,o.y)};
 
-const P=new Map();let lastK='',nid=1,ph='lobby',R=null,lastG=0,msg='',bo=5,awardId=0,gm='r',rn=5; // gm: 'r' = random turns as the ghost, 'c' = players choose their role
+const P=new Map();let lastK='',nid=1,ph='lobby',R=null,lastG=0,msg='',bo=5,awardId=0,gm='r',rn=5,glt=false,ghv=true; // glt: host test toggle, ghost view lit; ghv: hunters always visible to the ghost (only used while glt is off). gm: 'r' = random turns as the ghost, 'c' = players choose their role
 
 // match score: g = rounds won by the ghost, h = rounds won by the hunters, t = rounds needed to win the match
 let M={g:0,h:0,t:3,fin:'',last:'',aw:null};
@@ -169,7 +169,7 @@ let overEnd=0; // when the round-over screen ends (ms timestamp), so every scree
 const NS=()=>({dmg:0,fa:0,rv:0,near:0,bat:0,sup:0,last:0,flat:0,mv:0,fb:0,lone:0,fr:0,mm:0,gw:0,tk:0,gr:0,dsh:0,fire:0,dist:0,cl:0,cb:0,hide:0}); // match-long stats that feed the awards
 function lobby(){
  const ps=[...P.values()].map(p=>[p.id,p.name,p.pref,p.away?1:0,p.pts||0]);
- for(const p of P.values())send(p,{t:'l',ps,host:hostId(),ph:p.away&&!(p.sp&&ph=='play')?'lobby':ph,sp:p.sp?1:0,mp:ph=='lobby'?0:ph=='awards'?2:1,msg,ms:[M.g,M.h,M.t],fin:M.fin,last:M.last,aw:M.aw,bo,rn,rk:ph=='over'?lastK:'',sph:ph,ge:ph=='play'&&R?Math.max(0,Math.ceil(R.time*1000)):0,ov:ph=='over'?Math.max(0,overEnd-Date.now()):0,me:p.id,gm,rd:[M.r||0,M.rt||rn],md:M.mode||gm})}
+ for(const p of P.values())send(p,{t:'l',ps,host:hostId(),ph:p.away&&!(p.sp&&ph=='play')?'lobby':ph,sp:p.sp?1:0,glt:glt?1:0,ghv:ghv?1:0,mp:ph=='lobby'?0:ph=='awards'?2:1,msg,ms:[M.g,M.h,M.t],fin:M.fin,last:M.last,aw:M.aw,bo,rn,rk:ph=='over'?lastK:'',sph:ph,ge:ph=='play'&&R?Math.max(0,Math.ceil(R.time*1000)):0,ov:ph=='over'?Math.max(0,overEnd-Date.now()):0,me:p.id,gm,rd:[M.r||0,M.rt||rn],md:M.mode||gm})}
 function toLobby(m){ph='lobby';msg=m||'';for(const p of P.values()){p.away=false;p.rd=false;p.sp=false}M.g=M.h=0;lobby()}
 function startMatch(){
  const act=[...P.values()].filter(p=>!p.away);
@@ -348,6 +348,7 @@ wss.on('connection',ws=>{
   else if(p&&m.t=='role'){p.pref=m.v=='g'?'g':'h';lobby()}
   else if(p&&m.t=='bo'&&ph=='lobby'&&p.id==hostId()&&Number.isInteger(+m.v)&&m.v>=1&&m.v<=10){bo=+m.v;lobby()}
   else if(p&&m.t=='gm'&&ph=='lobby'&&p.id==hostId()&&(m.v=='r'||m.v=='c')){gm=m.v;lobby()}
+  else if(p&&m.t=='gset'&&ph=='lobby'&&p.id==hostId()){if(m.k=='l')glt=!!m.v;else if(m.k=='h'&&!glt)ghv=!!m.v;lobby()}
   else if(p&&m.t=='rn'&&ph=='lobby'&&p.id==hostId()&&Number.isInteger(+m.v)&&m.v>=1&&m.v<=10){rn=+m.v;lobby()}
   else if(p&&m.t=='watch'&&p.away&&(ph=='play'||ph=='over')){p.sp=true;lobby()}
   else if(p&&m.t=='unwatch'&&p.sp){p.sp=false;lobby()}
@@ -355,7 +356,7 @@ wss.on('connection',ws=>{
   else if(p&&m.t=='back'&&ph=='awards'&&!p.away){p.away=true;if([...P.values()].every(q=>q.away))toLobby('');else lobby()}
   else if(p&&m.t=='start'&&ph=='lobby'&&p.id==hostId())startMatch()});
  ws.on('close',()=>{if(!p)return;P.delete(p.id);
-  if(!P.size){gm='r';rn=5;bo=5;if(ph!='lobby'){ph='lobby';R=null;msg=''}return} // everyone left: the next group starts fresh in Mode 1
+  if(!P.size){gm='r';rn=5;bo=5;glt=false;ghv=true;if(ph!='lobby'){ph='lobby';R=null;msg=''}return} // everyone left: the next group starts fresh in Mode 1
   if(ph=='play'&&(p.id==R.gid||!hunters().length))(p.id==R.gid?ghostGone():toLobby('No hunters left: back to the waiting room'));else if(ph=='awards'&&[...P.values()].every(q=>q.away))toLobby('');else lobby()})});
 // drop connections that went silent (a sleeping phone, lost signal): otherwise a vanished host would keep the host role and nobody else could start
 setInterval(()=>{for(const w of wss.clients){if(w.alive===false){w.terminate();continue}w.alive=false;try{w.ping()}catch(e){}}},10000);

@@ -24,7 +24,8 @@ button.sel{background:var(--acc);color:#1a1530}
 #fs{position:fixed;top:calc(19px + env(safe-area-inset-top,0px));left:150px;display:none;padding:6px 10px;font-size:16px;line-height:1.3}#fstip{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top,0px));z-index:30;max-width:84vw;background:rgba(27,24,50,.95);border:2px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:15px;text-align:center;display:none}
 #leave .li{display:none}@media(pointer:coarse){#leave .lt{display:none}#leave .li{display:inline;font-size:20px;line-height:1}}
 #leave{position:fixed;top:calc(19px + env(safe-area-inset-top,0px));left:12px;display:none;padding:5px 12px;font-size:14px}
-.ovc{display:inline-block;min-width:1.2em;font-size:1.6em;color:#ffd25a}.tchart{margin:6px auto 10px;border-collapse:collapse;min-width:200px}.tchart caption{font-weight:bold;font-size:20px;padding-bottom:6px}.tchart th,.tchart td{border:2px solid #6d6798;padding:6px 26px;text-align:center}.tchart th{font-size:28px}.tchart td{font-size:32px;font-weight:bold;color:#ffd25a}.lnote{margin:4px 0 10px;color:#ffd25a}.hostbar{display:inline-block;margin:0 auto 10px;padding:5px 16px;border:1px solid var(--acc);border-radius:16px;font-size:16px;color:var(--acc);background:rgba(255,210,90,.08)}.hostc{border-color:var(--acc)!important;color:var(--acc)!important}
+.ovc{display:inline-block;min-width:1.2em;font-size:1.6em;color:#ffd25a}.tchart{margin:6px auto 10px;border-collapse:collapse;min-width:200px}.tchart caption{font-weight:bold;font-size:20px;padding-bottom:6px}.tchart th,.tchart td{border:2px solid #6d6798;padding:6px 26px;text-align:center}.tchart th{font-size:28px}.tchart td{font-size:32px;font-weight:bold;color:#ffd25a}.lnote{margin:4px 0 10px;color:#ffd25a}.gpan{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:14px;color:#cfc9ea}.gpan label{display:flex;gap:6px;align-items:center;cursor:pointer}.gpan label.dis{opacity:.45;cursor:default}
+.hostbar{display:inline-block;margin:0 auto 10px;padding:5px 16px;border:1px solid var(--acc);border-radius:16px;font-size:16px;color:var(--acc);background:rgba(255,210,90,.08)}.hostc{border-color:var(--acc)!important;color:var(--acc)!important}
 .chip{display:inline-block;padding:0 8px;border:1px solid var(--mut);border-radius:10px;font-size:13px;color:var(--mut);margin-left:6px}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .aw{opacity:0;animation:fade .6s both}
@@ -94,7 +95,7 @@ let edges=null,grid=null,W=0,H=0,PW=0,PH=0,base=null,sc=1,ox=0,oy=0;
 const fog=document.createElement('canvas'),fc=fog.getContext('2d');
 let camA=null,BNY=0;let NAMES_ON=(()=>{try{return localStorage.getItem('ghNames')!='0'}catch(e){return true}})();
 const names={},D={},DG={x:0,y:0,tx:0,ty:0,vis:0},keys={},mouse={x:0,y:0,down:false};
-let isSp=0,geEnd=0,sph='lobby',ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
+let GLT=0,GHV=1,isSp=0,geEnd=0,sph='lobby',ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
 let live=true;
 const ws=(()=>{try{if(!/^https?:$/.test(location.protocol)||!location.host)throw 0;return new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host)}catch(e){live=false;return{readyState:0,send(){}}}})();
 const wall=(x,y)=>{const tx=x/T|0,ty=y/T|0;return x<0||y<0||tx>=W||ty>=H||grid[ty][tx]};
@@ -302,12 +303,14 @@ function menu(){
  else{
   const lv=gm=='r'?rn:bo;
   const len=host==me?`<div class="slw"><b id="slv">${ltxt(lv)}</b><input type="range" id="rsl" min="1" max="10" step="1" value="${lv}"><div class="slt">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span>${n}</span>`).join('')}</div></div>`:`<p>Match: ${gm=='r'?rn+(rn==1?' round':' rounds')+', most points wins':bo==1?'quick game (1 round)':'best of '+bo+' (first to '+((bo>>1)+1)+' rounds)'}</p>`;
+  const gpan=host==me?`<div class="gpan"><b>Ghost view (testing)</b><label><input type="checkbox" id="tgL" ${GLT?'checked':''}> Lights on</label><label class="${GLT?'dis':''}"><input type="checkbox" id="tgH" ${GHV?'checked':''} ${GLT?'disabled':''}> Hunters visible</label></div>`:`<p class="gpan">Ghost view (testing): lights ${GLT?'on':'off'}${GLT?'':', hunters '+(GHV?'visible':'hidden unless lit')}</p>`;
   const noG=gm=='c'&&!scores.some(p=>!p[3]&&p[2]=='g');
   const hn=(scores.find(p=>p[0]==host)||[])[1],hostBar=hn?`<div class="hostbar">👑 Host: <b>${host==me?'You':esc(hn)}</b></div>`:'';
-  m.innerHTML=`<h1>Waiting room</h1>${hostBar}${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}${lastM?`<p><b>Last match:</b> ${esc(lastM)}</p>`:''}<details ${help?'open':''}><summary>How to play</summary>${CONTROLS}</details>${modeCards}${roles}<ol>${list}</ol>${len}`+
+  m.innerHTML=`<h1>Waiting room</h1>${hostBar}${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}${lastM?`<p><b>Last match:</b> ${esc(lastM)}</p>`:''}<details ${help?'open':''}><summary>How to play</summary>${CONTROLS}</details>${modeCards}${roles}<ol>${list}</ol>${len}${gpan}`+
    (host==me?`<button id="go" ${scores.length<2||noG?'disabled':''}>Start the match</button>${scores.length<2?'<p>Needs at least 2 players: 1 ghost and 1 hunter.</p>':noG?'<p>Someone needs to choose “I’ll be the ghost” before the match can start.</p>':''}`:'<p>Waiting for the host to start…</p>')}
  const dt=m.querySelector('details');if(dt)dt.ontoggle=()=>{help=dt.open};
  m.querySelectorAll('button[data-gm]').forEach(b=>b.onclick=()=>ws.send(JSON.stringify({t:'gm',v:b.dataset.gm})));
+ if($('tgL'))$('tgL').onchange=e=>ws.send(JSON.stringify({t:'gset',k:'l',v:e.target.checked?1:0}));if($('tgH'))$('tgH').onchange=e=>ws.send(JSON.stringify({t:'gset',k:'h',v:e.target.checked?1:0}));
  if($('rg'))$('rg').onclick=()=>ws.send('{"t":"role","v":"g"}');
  if($('rh'))$('rh').onclick=()=>ws.send('{"t":"role","v":"h"}');
  if($('rsl')){$('rsl').oninput=e=>{$('slv').textContent=ltxt(+e.target.value)};$('rsl').onchange=e=>ws.send(JSON.stringify({t:gm=='r'?'rn':'bo',v:+e.target.value}))}
@@ -316,7 +319,7 @@ function join(){if(ws.readyState==1)ws.send(JSON.stringify({t:'join',name:$('nm'
 ws.onmessage=e=>{const m=JSON.parse(e.data);
  if(m.t=='m'){WN=m.wn;STRP=m.st;for(const k in D)delete D[k];DG.vis=0;buildMap(m.g,m.sd,m.ob,m.ru,m.rm)}
  else if(m.t=='l'){if(m.ph=='over'&&ph!='over'&&m.rk=='g')sfx('ck'+(1+Math.random()*4|0),.9);else if(m.ph=='over'&&ph!='over'&&m.rk=='h')sfx('angel',.85); // ghost won: one of four cackles; hunters killed the ghost: angelic choir
-  me=m.me;host=m.host;ph=m.ph;msg=m.msg;scores=m.ps;ms=m.ms;fin=m.fin;document.body.classList.remove('gh');lastM=m.last;ovEnd=m.ov?Date.now()+m.ov:0;geEnd=m.ge?Date.now()+m.ge:0;isSp=m.sp||0;sph=m.sph||'lobby';bo=m.bo;rn=m.rn||5;rd=m.rd||[0,5];md=m.md||'r';gm=m.gm||'r';mp=m.mp;aw=m.aw;if(ph!='awards')awT=0;if(ph=='play'&&me)musStart();else musStop();m.ps.forEach(p=>names[p[0]]=p[1]);menu()}
+  me=m.me;host=m.host;ph=m.ph;msg=m.msg;scores=m.ps;ms=m.ms;fin=m.fin;document.body.classList.remove('gh');lastM=m.last;ovEnd=m.ov?Date.now()+m.ov:0;geEnd=m.ge?Date.now()+m.ge:0;isSp=m.sp||0;GLT=m.glt|0;GHV=m.ghv==null?1:m.ghv|0;sph=m.sph||'lobby';bo=m.bo;rn=m.rn||5;rd=m.rd||[0,5];md=m.md||'r';gm=m.gm||'r';mp=m.mp;aw=m.aw;if(ph!='awards')awT=0;if(ph=='play'&&me)musStart();else musStop();m.ps.forEach(p=>names[p[0]]=p[1]);menu()}
  else if(m.t=='full')alert('The game is full (15 players).');
  else if(m.t=='s'){const pS=S;document.body.classList.toggle('gh',m.ph=='play');sfxScan(pS,m);if(m.mb&&m.mb.length&&!(pS&&pS.mb&&pS.mb.length))sfx('zap',.8);
   // the ghost is close (the ? or ! appears): this hunter alone hears one of ten ghostly whispers/breaths, at most once every 8s
@@ -467,6 +470,7 @@ function ghostShape(x,y){ctx.fillStyle='#ffd25a';ctx.beginPath();ctx.arc(x,y-3,1
 let SA=[0,0,0,0];const saEl=document.createElement('div');saEl.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(saEl);
 function saRead(){const s=getComputedStyle(saEl);SA=[parseFloat(s.paddingTop)||0,parseFloat(s.paddingRight)||0,parseFloat(s.paddingBottom)||0,parseFloat(s.paddingLeft)||0]}
 saRead();addEventListener('resize',()=>{saRead();setTimeout(saRead,300)});addEventListener('orientationchange',()=>{saRead();setTimeout(saRead,300);setTimeout(saRead,800)});
+const inP=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if(((yi>y)!=(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 const SMK=[];let smkAcc=0,hpDisp=100,hpFade=0;
 const gT=()=>{const x=Math.max(0,Math.ceil((geEnd-Date.now())/1000));return (x/60|0)+':'+String(x%60).padStart(2,'0')};
 setInterval(()=>{const g=$('gec');if(g&&geEnd)g.textContent=gT()},300);
@@ -516,13 +520,13 @@ function draw(dt){
  const lt=S.lt,act=!!lt&&lt[1]>=1.5&&lt[1]<2.7,warn=!!lt&&lt[1]<1.5,hv=S.role=='hunter'&&S.ph=='play',my=D[me],hs=S.hs.map(h=>D[h[0]]).filter(Boolean),el=300-S.time,
   lit=el<7?1:Math.max(0,1-(el-7)/.5)*(Math.sin(el*50)>-.2?1:.3); // the whole mansion is lit for the first 5s, then the lights go out with a flicker
  for(const h of hs)if(h.on&&!h.down){ctx.fillStyle=h.sup>0?`rgba(150,200,255,${.28*power(h)})`:`rgba(255,236,150,${.22*power(h)})`;ctx.beginPath();cone(h).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.fill()}
- const gv=S.role=='ghost'&&S.ph=='play'&&!!DG; // the ghost gets the same darkness as the hunters, but sees further around itself and every flashlight beam
+ const gv=S.role=='ghost'&&S.ph=='play'&&!!DG&&!GLT,hidH=gv&&!GHV; // the ghost gets the same darkness as the hunters, but sees further around itself and every flashlight beam
  if((hv&&my)||gv){const fo=gv?DG:my;
   fc.globalCompositeOperation='source-over';fc.fillStyle=`rgba(6,5,14,${(act?.9:.95)*(1-lit)})`;fc.fillRect(0,0,PW,PH);
   fc.globalCompositeOperation='destination-out';
   const glow=(x,y,r)=>{const gr=fc.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');fc.fillStyle=gr;fc.beginPath();fc.arc(x,y,r,0,7);fc.fill()};
   glow(fo.x,fo.y,gv?125:70);
-  for(const h of hs){if(h!==my)glow(h.x,h.y,22);
+  for(const h of hs){if(h!==my&&!hidH)glow(h.x,h.y,22);
    if(h.on&&!h.down){const pwr=power(h),gr=fc.createRadialGradient(h.x,h.y,0,h.x,h.y,RANGE*pwr*(h.sup>0?1.3:1));gr.addColorStop(0,`rgba(0,0,0,${pwr})`);gr.addColorStop(1,`rgba(0,0,0,${.25*pwr})`);fc.fillStyle=gr;fc.beginPath();cone(h).forEach(([x,y],i)=>i?fc.lineTo(x,y):fc.moveTo(x,y));fc.fill()}}
   const tm=Date.now()/1000;
   for(const L of LIGHTS){const f=L.fl?1+(L.fl==2?.1:.07)*Math.sin(tm*7+L.ph)+.05*Math.sin(tm*13.3+L.ph*2):1,r=L.r*f,gr=fc.createRadialGradient(L.x,L.y,0,L.x,L.y,r);
@@ -535,6 +539,7 @@ function draw(dt){
   if(S.near&&my){ctx.font='bold 26px Georgia';ctx.textAlign='center';ctx.fillStyle=S.near==2?'#ff6b8b':'#ffd25a';ctx.fillText(S.near==2?'!':'?',my.x,my.y-24)}}
  drawMagic();
  // always visible (drawn over the fog): batteries, hearts over fainted hunters, the revealed ghost, start-of-round name tags
+ const litH=h=>{if(act&&STRP[lt[0]].some(([x,y,w,hh])=>h.x>=x&&h.x<=x+w&&h.y>=y&&h.y<=y+hh))return true;for(const o of hs)if(o!==h&&o.on&&!o.down&&inP(h.x,h.y,cone(o)))return true;for(const L of LIGHTS)if(Math.hypot(h.x-L.x,h.y-L.y)<L.r*.8&&inP(h.x,h.y,L.pts))return true;return false},hsd=hidH?hs.filter(litH):hs; // host test option: with the ghost's lights off and hunters hidden, a hunter shows only inside lightning, a room light or another hunter's beam
  for(const p of S.pk){const pl=.6+.4*Math.sin(Date.now()/(p.s?160:250));
   if(p.s){ctx.fillStyle=`rgba(74,168,255,${.3*pl})`;ctx.beginPath();ctx.arc(p.x,p.y,30,0,7);ctx.fill();ctx.fillStyle=`rgba(140,210,255,${.25*pl})`;ctx.beginPath();ctx.arc(p.x,p.y,23,0,7);ctx.fill();
    ctx.fillStyle='#4aa8ff';ctx.fillRect(p.x-9,p.y-13,18,27);ctx.fillStyle='#0b2a4a';ctx.fillRect(p.x-4,p.y-17,8,4);ctx.fillRect(p.x-3,p.y-6,6,12);continue}
@@ -542,15 +547,15 @@ function draw(dt){
   ctx.fillStyle='#7cf2a0';ctx.fillRect(p.x-6,p.y-9,12,18);ctx.fillStyle='#0b3a22';ctx.fillRect(p.x-3,p.y-12,6,3);ctx.fillRect(p.x-2,p.y-4,4,8)}
  // every hunter can always see all the other hunters
  ctx.font='11px Georgia';ctx.textAlign='center';
- for(const h of hs){
+ for(const h of hsd){
   if(h.sup>0&&!h.down&&(h.sup>5||Math.sin(Date.now()/70)>0)){const pl=.7+.3*Math.sin(Date.now()/150),g2=ctx.createRadialGradient(h.x,h.y,4,h.x,h.y,28);g2.addColorStop(0,`rgba(90,180,255,${.75*pl})`);g2.addColorStop(1,'rgba(90,180,255,0)');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(h.x,h.y,28,0,7);ctx.fill()}
   ctx.fillStyle=h.down?'#6b6684':`hsl(${h.id*47%360} 70% 62%)`;ctx.beginPath();ctx.arc(h.x,h.y,10,0,7);ctx.fill();
   if(!h.down){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(h.x+Math.cos(h.ang)*6,h.y+Math.sin(h.ang)*6,3.5,0,7);ctx.fill()}
   if(h.id==me){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,14,0,7);ctx.stroke()}}
  if(NAMES_ON&&S.ph=='play'){const fs=Math.max(10,9.5/sc);ctx.save();ctx.globalAlpha=.7;ctx.font=fs+'px Georgia';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineJoin='round';ctx.lineWidth=fs*.25;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.fillStyle='#ece9fa'; // name over each hunter you can see (fainted too); N toggles
-  for(const h of hs){let n=names[h.id]||'';if(n.length>8)n=n.slice(0,8)+'…';ctx.strokeText(n,h.x,h.y-17);ctx.fillText(n,h.x,h.y-17)}ctx.restore()}
- for(const h of hs)if(h.down)heart(h.x+18,h.y-22,13,h.rev);
- for(const h of hs)if(!h.down&&h.bt){ // battery icon above a hunter: green, red at 20% or less, glowing blue with a super battery
+  for(const h of hsd){let n=names[h.id]||'';if(n.length>8)n=n.slice(0,8)+'…';ctx.strokeText(n,h.x,h.y-17);ctx.fillText(n,h.x,h.y-17)}ctx.restore()}
+ for(const h of hsd)if(h.down)heart(h.x+18,h.y-22,13,h.rev);
+ for(const h of hsd)if(!h.down&&h.bt){ // battery icon above a hunter: green, red at 20% or less, glowing blue with a super battery
   const t=(Date.now()-h.bt)/1000;if(t>3)continue;const a=Math.min(1,t/.15,(3-t)/.5),sup=h.sup>0,low=h.bat<=20,f=Math.max(0,Math.min(1,h.bat/(sup?150:100))),bx=h.x+12,by=h.y-30,col=sup?'#4aa8ff':low?'#ff4f6d':'#7cf2a0';
   ctx.save();ctx.globalAlpha=a;if(sup){ctx.shadowColor='#6cc0ff';ctx.shadowBlur=10+6*Math.sin(Date.now()/130)}else if(low){ctx.shadowColor='#ff4f6d';ctx.shadowBlur=6}
   ctx.fillStyle='rgba(12,10,24,.82)';ctx.beginPath();ctx.roundRect(bx-2,by-2,28,15,4);ctx.fill();ctx.shadowBlur=sup?ctx.shadowBlur:0;
@@ -558,7 +563,7 @@ function draw(dt){
   if(f>0){ctx.beginPath();ctx.roundRect(bx+2,by+2,18*f,7,1.5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(bx+2,by+2,18*f,2)}
   if(sup){ctx.shadowBlur=0;ctx.fillStyle='#bfe2ff';ctx.font='bold 10px Georgia';ctx.fillText(`${Math.ceil(h.sup)}s`,bx+27,by+9)}
   ctx.restore()}
- for(const h of hs)if(h.down){ // cloudy "help me" bubble: shown 2s out of every 10s so other hunters can spot who needs a revive
+ for(const h of hsd)if(h.down){ // cloudy "help me" bubble: shown 2s out of every 10s so other hunters can spot who needs a revive
   const t=((Date.now()-(h.f0||0))/1000)%10,cyc=Math.floor((Date.now()-(h.f0||0))/10000);if(t>=2)continue;
   const a=Math.min(1,t/.2,(2-t)/.25),txt=['help me...','need light...','anybody?','my heart...'][(cyc+(h.id||0))%4],bx=h.x-26,by=h.y-40+Math.sin(t*3)*1.5;
   ctx.save();ctx.globalAlpha=a;ctx.font='italic 13px Georgia';const w=Math.max(54,ctx.measureText(txt).width+18);
