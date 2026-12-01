@@ -343,7 +343,7 @@ function musInit(){
   MUS.sfx=MUS.ctx.createGain();MUS.sfx.gain.value=1;MUS.sfx.connect(MUS.ctx.destination);
   for(const n of['click','dead','powerup','super','zap','thunder','faint','laugh'])dec('/audio/sfx-'+n+'.mp3').then(b=>{SFXB[n]=b}).catch(()=>{});
   dec('/audio/sfx-angel.mp3').then(b=>{SFXB.angel=b}).catch(()=>{});
-  dec('/audio/sfx-revive.mp3').then(b=>{SFXB.rev=b}).catch(()=>{});dec('/audio/sfx-fire-start.mp3').then(b=>{SFXB.fst=b}).catch(()=>{});dec('/audio/sfx-fire-sizzle.mp3').then(b=>{SFXB.fsz=b}).catch(()=>{});
+  dec('/audio/sfx-revived.mp3').then(b=>{SFXB.rvd=b}).catch(()=>{});dec('/audio/sfx-revive.mp3').then(b=>{SFXB.rev=b}).catch(()=>{});dec('/audio/sfx-fire-start.mp3').then(b=>{SFXB.fst=b}).catch(()=>{});dec('/audio/sfx-fire-sizzle.mp3').then(b=>{SFXB.fsz=b}).catch(()=>{});
   for(let i=1;i<=10;i++)dec('/audio/sfx-near-'+i+'.mp3').then(b=>{SFXB['nr'+i]=b}).catch(()=>{});
   for(let i=1;i<=4;i++)dec('/audio/sfx-cackle-'+i+'.mp3').then(b=>{SFXB['ck'+i]=b}).catch(()=>{});
   for(let i=1;i<=8;i++)dec('/audio/sfx-thunder-'+i+'.mp3').then(b=>{SFXB['th'+i]=b}).catch(()=>{}); // recorded thunder: one is picked at random for each strike
@@ -366,7 +366,7 @@ function reviveSnd(on){const c=MUS.ctx;if(!c||!SFXB.rev)return;
  if(on&&!MUS.muted&&!MUS.rv){const s=c.createBufferSource(),g=c.createGain();s.buffer=SFXB.rev;s.loop=true;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.8,c.currentTime+.12);s.connect(g);g.connect(MUS.sfx);const z={s,g};s.onended=()=>{if(MUS.rv===z)MUS.rv=null};s.start();MUS.rv=z}
  else if((!on||MUS.muted)&&MUS.rv){const z=MUS.rv;MUS.rv=null;z.g.gain.cancelScheduledValues(c.currentTime);z.g.gain.setValueAtTime(z.g.gain.value,c.currentTime);z.g.gain.linearRampToValueAtTime(0,c.currentTime+.35);setTimeout(()=>{try{z.s.stop()}catch(e){}},450)}}
 function sfxScan(p,m){
- if(m.ph=='play'&&p&&p.hs){const pm=new Map(p.hs.map(h=>[h[0],h]));if(m.hs.some(h=>{const o=pm.get(h[0]);return h[5]&&o&&o[5]&&h[6]>o[6]+1e-4}))revT=Date.now()}
+ if(m.ph=='play'&&p&&p.hs){const pm=new Map(p.hs.map(h=>[h[0],h]));if(m.hs.some(h=>{const o=pm.get(h[0]);return h[5]&&o&&o[5]&&h[6]>o[6]+1e-4}))revT=Date.now();if(m.hs.some(h=>{const o=pm.get(h[0]);return o&&o[5]&&!h[5]})&&p.ph=='play'){revT=0;sfx('rvd',.9)}} // shimmer ends and a magical chime plays when a hunter is back on their feet
  reviveSnd(m.ph=='play'&&Date.now()-revT<300);
  const burning=m.ph=='play'&&m.gl&&m.g;
  if(burning&&!(p&&p.gl)&&Date.now()-fireT>2500){fireT=Date.now();sfx('fst',.9)}
