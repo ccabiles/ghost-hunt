@@ -7,6 +7,7 @@
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%}
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;background:rgba(11,10,20,.92);text-align:center;padding:24px;overflow:auto}
+#menu.wr{background:linear-gradient(rgba(11,10,20,.58),rgba(11,10,20,.8)),url(/images/bg-waiting-room.jpg) 30% center/cover no-repeat} /* the waiting room's haunted-hallway backdrop */
 #menu::before,#menu::after{content:"";margin:auto} /* centres the content but lets tall screens scroll */
 #mc{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%}
 #menu>.logo{height:clamp(58px,11vh,104px);flex:none;pointer-events:none}
@@ -281,7 +282,7 @@ function menu(){
  if(!live){M.style.display='flex';m.innerHTML='<p>This page needs the game server to work. Open the link to your running game (the address that ends in onrender.com), or run <code>node server.js</code> and visit http://localhost:3000. It can’t run as a plain file or inside a preview.</p>';return}
  $('leave').style.display=$('hudlogo').style.display=$('mute').style.display=ph=='play'&&me?'block':'none';if(TOUCH)$('hudlogo').style.display='none';$('fs').style.display=ph=='play'&&me&&window.fsShow&&fsShow()?'block':'none';
  if(ph=='play'){M.style.display='none';return}
- M.style.display='flex';
+ M.style.display='flex';M.classList.toggle('wr',ph=='lobby'&&!!me);
  if(!me){m.innerHTML=CONTROLS+'<div class="row"><input id="nm" maxlength="14" placeholder="Your name" autofocus><button id="jn">Join</button></div>';
   $('jn').onclick=join;$('nm').onkeydown=e=>{if(e.key=='Enter')join()};return}
  const mine=(scores.find(p=>p[0]==me)||[])[2]=='g'?'g':'h',score=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`Ghost ${ms[0]} – ${ms[1]} Hunters (first to ${ms[2]} rounds)`;
