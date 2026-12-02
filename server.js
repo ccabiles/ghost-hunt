@@ -241,7 +241,7 @@ function pickAwards(){
  const classic=cand.filter(c=>c.idx<3),rest=cand.filter(c=>c.idx>=3).sort(()=>Math.random()-.5),order=[...classic,...rest],out=[],cnt=new Map();
  for(const lim of [1,2,3])for(const c of order){if(out.length>=6)break;if(out.includes(c)||(cnt.get(c.p.id)||0)>=lim)continue;out.push(c);cnt.set(c.p.id,(cnt.get(c.p.id)||0)+1)}
  return out.map(c=>({i:c.a[0],t:c.a[1],d:c.a[2],n:c.p.name,v:c.a[4](c.v)}))}
-function end(m,k){ // k: h hunters win the round, g ghost wins the round, x cancelled (no score)
+function end(m,k){ // k: h hunters win the round, g ghost wins the round, d draw (time ran out: the round is used but nobody scores), x cancelled (no score)
  ph='over';msg=m;lastK=k;
  if(k=='g')M.g++;else if(k=='h')M.h++;
  const rm=M.mode=='r';
@@ -317,7 +317,7 @@ if(R.al&&(R.al.t-=dt)<=0)R.al=null;
  if(chg)R.al={n:hs.filter(h=>!h.down).length,t:3};
  if(g.hp<=0)end('The hunters win!','h');
  else if(hs.length&&hs.every(h=>h.down))end('The ghost wins!','g');
- else if(R.time<=0)end('Time’s up: the ghost survives!','g');
+ else if(R.time<=0)end('Time’s up: it’s a draw!','d'); // only the ghost dying or every hunter fainting gives a winner
  else snap()},33);
 
 // Title screens: any .jpg/.png/.webp you put in the images folder is offered to the page and shown at random
