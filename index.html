@@ -15,7 +15,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 #chat #chx{background:none;border:0;color:#cfc9ea;font-size:18px;padding:0 4px;cursor:pointer;min-height:0;box-shadow:none}
 #cl{flex:1;overflow-y:auto;padding:8px 12px;font-size:14px;line-height:1.35;text-align:left;overflow-wrap:anywhere}
 #cl div{margin:3px 0}#cl b{margin-right:6px}
-#chat form{display:flex;gap:6px;padding:8px;border-top:1px solid #3a3258}
+#chem{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 0;border-top:1px solid #3a3258}#chem button{background:#1d1536;border:1px solid #3a3258;border-radius:8px;font-size:19px;line-height:1;padding:5px 7px;min-height:0;min-width:0;cursor:pointer;box-shadow:none}#chem button:hover{background:#2a1f4a}#chem button:disabled{opacity:.4;cursor:default}
+#chat form{display:flex;gap:6px;padding:8px}
 #chat form input{flex:1;min-width:0;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #3a3258;background:#150f26;color:#ece9fa;text-align:left}
 #chat form button{padding:8px 12px;min-height:0;font-size:14px}
 #chb{position:fixed;right:14px;bottom:14px;z-index:13;width:50px;height:50px;border-radius:50%;align-items:center;justify-content:center;font-size:22px;padding:0;min-height:0;background:#2a1f4a;border:1px solid #6b5ca8;cursor:pointer}
@@ -101,7 +102,7 @@ html{touch-action:manipulation}
 <div id="splash" role="button" tabindex="0" aria-label="Play now"><img id="splimg" alt="Ghost Hunt: click to play"></div>
 <canvas id="c"></canvas><div id="cov"></div><button id="leave" title="Leave the match" aria-label="Leave"><span class="lt">Leave</span><span class="li">🚪</span></button><button id="fs" title="Full screen" aria-label="Full screen">⛶</button><div id="fstip"></div><button id="mute" title="Music on/off (M)" aria-label="Music on or off">🔊</button><img id="hudlogo" src="/logo.webp" alt="Ghost Hunt">
 <div id="menu"><img class="logo" src="/logo.webp" alt="Ghost Hunt"><div id="mc"></div></div>
-<div id="chat"><div class="chh"><b>💬 Chat</b><label id="cho" style="display:none"><input type="checkbox" id="chon"> on</label><button id="chx" type="button" aria-label="Close chat">✕</button></div><div id="cl"></div><form id="cf" autocomplete="off"><input id="ci" maxlength="140" placeholder="Say something…" autocomplete="off"><button type="submit">Send</button></form></div><button id="chb" type="button" aria-label="Open chat">💬<span id="chn"></span></button>
+<div id="chat"><div class="chh"><b>💬 Chat</b><label id="cho" style="display:none"><input type="checkbox" id="chon"> on</label><button id="chx" type="button" aria-label="Close chat">✕</button></div><div id="cl"></div><div id="chem"></div><form id="cf" autocomplete="off"><input id="ci" maxlength="140" placeholder="Say something…" autocomplete="off"><button type="submit">Send</button></form></div><button id="chb" type="button" aria-label="Open chat">💬<span id="chn"></span></button>
 <script>
 const T=32,RANGE=210,HALF=.42,$=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -356,9 +357,10 @@ const chWide=()=>matchMedia('(min-width:900px) and (hover:hover)').matches;
 function chBadge(){const n=$('chn');n.textContent=chUn>9?'9+':chUn;n.style.display=chUn?'block':'none'}
 function chRender(){const l=$('cl'),near=l.scrollHeight-l.scrollTop-l.clientHeight<60;l.textContent='';for(const e of CH){const d=document.createElement('div'),b=document.createElement('b');b.textContent=e.n;b.style.color=`hsl(${e.i*47%360} 70% 62%)`;d.append(b,document.createTextNode(e.x));l.appendChild(d)}if(near||!l.dataset.k){l.scrollTop=l.scrollHeight;l.dataset.k=1}}
 function chUpd(){const vis=ph=='lobby'&&!!me;document.body.classList.toggle('chat',vis);if(!vis)document.body.classList.remove('chopen');
- $('cho').style.display=host==me?'flex':'none';$('chon').checked=!!chOn;const i=$('ci');i.disabled=!chOn;i.placeholder=chOn?'Say something…':'Chat is turned off';$('cf').querySelector('button').disabled=!chOn;
+ $('cho').style.display=host==me?'flex':'none';$('chon').checked=!!chOn;const i=$('ci');i.disabled=!chOn;i.placeholder=chOn?'Say something…':'Chat is turned off';$('cf').querySelector('button').disabled=!chOn;for(const b of $('chem').children)b.disabled=!chOn;
  if(vis&&(chWide()||document.body.classList.contains('chopen'))&&chUn){chUn=0;chBadge()}}
 (()=>{let last=0;
+ for(const em of ['👻','🔦','😱','💀','❤️','😂']){const b=document.createElement('button');b.type='button';b.textContent=em;b.title='Add '+em;b.onmousedown=e=>e.preventDefault();b.onclick=()=>{const i=$('ci');if(i.disabled)return;const a=i.selectionStart==null?i.value.length:i.selectionStart,z=i.selectionEnd==null?a:i.selectionEnd;if(i.value.length+em.length>i.maxLength)return;i.value=i.value.slice(0,a)+em+i.value.slice(z);const c=a+em.length;i.setSelectionRange(c,c);if(!TOUCH)i.focus()};$('chem').appendChild(b)} // game emoji: tap to add to the message (the keyboard is not opened on phones)
  $('cf').addEventListener('submit',e=>{e.preventDefault();const i=$('ci'),x=i.value.trim();if(!x||!chOn||Date.now()-last<1500)return;last=Date.now();ws.send(JSON.stringify({t:'chat',x}));i.value=''});
  $('chb').onclick=()=>{document.body.classList.add('chopen');chUn=0;chBadge();chRender();setTimeout(()=>$('ci').focus(),50)};
  $('chx').onclick=()=>document.body.classList.remove('chopen');
@@ -459,7 +461,7 @@ menu();
  window.fsShow=()=>TOUCH&&!standalone()}
 $('leave').onmousedown=e=>e.preventDefault();$('leave').onclick=()=>ws.send('{"t":"leave"}');
 
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if((e.key=='n'||e.key=='N')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){NAMES_ON=!NAMES_ON;try{localStorage.setItem('ghNames',NAMES_ON?'1':'0')}catch(_){}}if(me&&(e.key==' '||e.key.startsWith('Arrow')))e.preventDefault()});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if((e.key=='n'||e.key=='N')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){NAMES_ON=!NAMES_ON;try{localStorage.setItem('ghNames',NAMES_ON?'1':'0')}catch(_){}}if(me&&(e.key==' '||e.key.startsWith('Arrow'))&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)))e.preventDefault()}); // game keys must not swallow the spacebar or arrows while typing in the chat box
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false});
 cv.addEventListener('mousemove',e=>{mouse.x=(e.clientX-ox)/sc;mouse.y=(e.clientY-oy)/sc});
