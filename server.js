@@ -329,6 +329,8 @@ const srv=http.createServer((q,s)=>{
   fs.readFile(f,(e,d)=>{if(e||!/\.mp3$/i.test(f)){s.statusCode=404;return s.end('Not found')}s.setHeader('Content-Type','audio/mpeg');s.setHeader('Cache-Control','public, max-age=86400');s.end(d)});return}
  if(u=='/logo.webp'){
   fs.readFile(path.join(__dirname,'logo.webp'),(e,d)=>{if(e){s.statusCode=404;return s.end('Not found')}s.setHeader('Content-Type','image/webp');s.setHeader('Cache-Control','public, max-age=86400');s.end(d)});return}
+ if(u=='/api/bgs'){ // the waiting-room backgrounds: every image whose name starts with bg-
+  fs.readdir(path.join(__dirname,'images'),(e,l)=>{s.setHeader('Content-Type','application/json');s.setHeader('Cache-Control','no-cache');s.end(JSON.stringify(e?[]:l.filter(f=>IMG.test(f)&&/^bg-/.test(f)).sort()))});return}
  if(u=='/api/splash'){
   fs.readdir(path.join(__dirname,'images'),(e,l)=>{s.setHeader('Content-Type','application/json');s.setHeader('Cache-Control','no-cache');s.end(JSON.stringify(e?[]:l.filter(f=>IMG.test(f)&&!/^bg-/.test(f)).sort()))});return}
  if(u.startsWith('/images/')){

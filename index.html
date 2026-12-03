@@ -7,10 +7,11 @@
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%}
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;background:rgba(11,10,20,.92);text-align:center;padding:24px;overflow:auto}
-#menu.wr{background:linear-gradient(rgba(11,10,20,.58),rgba(11,10,20,.8)),url(/images/bg-waiting-room.jpg) 30% center/cover no-repeat} /* the waiting room's haunted-hallway backdrop */
+#menu.wr{background:linear-gradient(rgba(11,10,20,.58),rgba(11,10,20,.8)),var(--wrbg,url(/images/bg-waiting-room.jpg)) var(--wrpos,30%) center/cover no-repeat} /* the waiting room's haunted-hallway backdrop */
 #chat,#chb{display:none}
 #chat{position:fixed;z-index:12;flex-direction:column;background:rgba(14,11,26,.88);border:1px solid #3a3258;box-shadow:0 0 24px rgba(0,0,0,.5);left:0;right:0;bottom:0;height:min(52vh,420px);border-radius:14px 14px 0 0;backdrop-filter:blur(4px)}
-#chat .chh{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #3a3258;font-size:15px}
+#chat .chh{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #3a3258;font-size:15px}
+#chat .chh::before{content:'';position:absolute;top:4px;left:50%;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:#5c5280}
 #chat .chh label{margin-left:auto;font-size:13px;color:#cfc9ea;display:flex;gap:5px;align-items:center;cursor:pointer}
 #chat #chx{background:none;border:0;color:#cfc9ea;font-size:18px;padding:0 4px;cursor:pointer;min-height:0;box-shadow:none}
 #cl{flex:1;overflow-y:auto;padding:8px 12px;font-size:14px;line-height:1.35;text-align:left;overflow-wrap:anywhere}
@@ -23,7 +24,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 #chn{position:absolute;top:-4px;right:-4px;background:#ff6b6b;color:#fff;border-radius:10px;font-size:12px;min-width:18px;height:18px;line-height:18px;padding:0 4px;display:none}
 body.chat #chb{display:flex}body.chat.chopen #chat{display:flex}body.chopen #chb{display:none}
 @media(max-height:500px) and (orientation:landscape){#chat{left:auto;top:0;bottom:0;right:0;height:auto;width:min(46vw,320px);border-radius:0}}
-@media(min-width:900px) and (hover:hover){body.chat #chat{display:flex;left:auto;top:0;bottom:0;right:0;height:auto;width:280px;border-radius:0}body.chat #chb{display:none}#menu.hc{padding-right:304px}}
+@media(min-width:900px) and (hover:hover){body.chat #chat{display:flex;left:auto;top:0;bottom:0;right:0;height:auto;width:280px;border-radius:0}body.chat #chb{display:none}#menu.hc{padding-right:304px}#chat .chh::before{display:none}}
+@media(max-width:600px) and (orientation:portrait){#menu.wr{background:linear-gradient(to bottom,rgba(11,10,20,.08) 0,rgba(11,10,20,.08) 96px,rgba(11,10,20,.9) 210px),var(--wrbg,url(/images/bg-waiting-room.jpg)) min(0px,max(calc(100vw - var(--asp,1.83)*var(--gs,500px)),calc(var(--gcx,68px) - var(--gx,.29)*var(--asp,1.83)*var(--gs,500px)))) min(0px,calc(66px - var(--gy,.26)*var(--gs,500px)))/auto var(--gs,500px) no-repeat;background-color:#0b0a14;background-attachment:local}} /* upright phone: the ghost stands beside the logo (left or right, per picture), not behind the buttons */
 #menu::before,#menu::after{content:"";margin:auto} /* centres the content but lets tall screens scroll */
 #mc{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%}
 #menu>.logo{height:clamp(58px,11vh,104px);flex:none;pointer-events:none}
@@ -113,7 +115,7 @@ let edges=null,grid=null,W=0,H=0,PW=0,PH=0,base=null,sc=1,ox=0,oy=0;
 const fog=document.createElement('canvas'),fc=fog.getContext('2d');
 let camA=null,BNY=0;let NAMES_ON=(()=>{try{return localStorage.getItem('ghNames')!='0'}catch(e){return true}})();
 const names={},D={},DG={x:0,y:0,tx:0,ty:0,vis:0},keys={},mouse={x:0,y:0,down:false};
-let CH=[],chOn=1,chUn=0,GLT=0,GHV=1,isSp=0,geEnd=0,sph='lobby',ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
+let BGS=[],bgCur='',lbSeen=false,CH=[],chOn=1,chUn=0,GLT=0,GHV=1,isSp=0,geEnd=0,sph='lobby',ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
 let live=true;
 const ws=(()=>{try{if(!/^https?:$/.test(location.protocol)||!location.host)throw 0;return new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host)}catch(e){live=false;return{readyState:0,send(){}}}})();
 const wall=(x,y)=>{const tx=x/T|0,ty=y/T|0;return x<0||y<0||tx>=W||ty>=H||grid[ty][tx]};
@@ -300,7 +302,7 @@ function menu(){
  $('leave').style.display=$('hudlogo').style.display=$('mute').style.display=ph=='play'&&me?'block':'none';if(TOUCH)$('hudlogo').style.display='none';$('fs').style.display=ph=='play'&&me&&window.fsShow&&fsShow()?'block':'none';
  chUpd();
  if(ph=='play'){M.style.display='none';return}
- M.style.display='flex';M.classList.toggle('wr',ph=='lobby'&&!!me);M.classList.toggle('hc',ph=='lobby'&&!!me&&chWide());
+ M.style.display='flex';{const inLb=ph=='lobby'&&!!me;if(inLb&&!lbSeen)pickBg();lbSeen=inLb}M.classList.toggle('wr',ph=='lobby'&&!!me);M.classList.toggle('hc',ph=='lobby'&&!!me&&chWide());
  if(!me){m.innerHTML=CONTROLS+'<div class="row"><input id="nm" maxlength="14" placeholder="Your name" autofocus><button id="jn">Join</button></div>';
   $('jn').onclick=join;$('nm').onkeydown=e=>{if(e.key=='Enter')join()};return}
  const mine=(scores.find(p=>p[0]==me)||[])[2]=='g'?'g':'h',score=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`Ghost ${ms[0]} – ${ms[1]} Hunters (first to ${ms[2]} rounds)`;
@@ -366,6 +368,21 @@ function chUpd(){const vis=ph=='lobby'&&!!me;document.body.classList.toggle('cha
  $('chx').onclick=()=>document.body.classList.remove('chopen');
  $('chon').onchange=e=>ws.send(JSON.stringify({t:'chaton',v:e.target.checked?1:0}));
  addEventListener('resize',()=>{if($('menu').style.display!='none')$('menu').classList.toggle('hc',document.body.classList.contains('chat')&&chWide())})})();
+
+// phones: drag the chat's top edge down to make it smaller or close it, up to make it bigger
+(()=>{const ch=$('chat'),hd=ch.querySelector('.chh'),side=()=>matchMedia('(max-height:500px) and (orientation:landscape)').matches,shut=()=>{document.body.classList.remove('chopen');ch.style.height='';ch.style.transform=''};let y0=0,h0=0,on=false;
+ hd.addEventListener('pointerdown',e=>{if(chWide()||e.target.closest('button,label'))return;on=true;y0=e.clientY;h0=ch.offsetHeight;hd.setPointerCapture(e.pointerId);ch.style.transition='none'});
+ hd.addEventListener('pointermove',e=>{if(!on)return;const dy=e.clientY-y0;if(side())ch.style.transform=`translateY(${Math.max(0,dy)}px)`;else ch.style.height=Math.max(60,Math.min(innerHeight*.85,h0-dy))+'px'});
+ const end=e=>{if(!on)return;on=false;const dy=e.clientY-y0;ch.style.transition='';if(side()){ch.style.transform='';if(dy>80)shut()}else if(ch.offsetHeight<150||dy>h0*.6)shut();else{const l=$('cl');l.scrollTop=l.scrollHeight}};
+ hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
+ addEventListener('resize',()=>{if(!on){ch.style.height='';ch.style.transform=''}})})();
+
+// waiting-room backdrop: a different haunted picture each time you arrive in the waiting room (every image named bg-* in the images folder)
+const BGINFO={'bg-waiting-room.jpg':[.29,.26,1.83,'30%',500,'l'],'bg-hallway.jpg':[.87,.62,1.79,'75%',550,'r'],'bg-bathroom.jpg':[.28,.34,1.79,'30%',320,'l'],'bg-crypt.jpg':[.77,.52,1.79,'68%',250,'r']}; // [ghost x, ghost y, picture width/height, crop on wide screens, picture height on an upright phone, side of the logo the ghost stands on]
+
+fetch('/api/bgs').then(r=>r.json()).then(l=>{BGS=l;for(const f of l)new Image().src='/images/'+f;if(lbSeen)pickBg()}).catch(()=>{});
+function applyBg(f){bgCur=f;const m=$('menu'),i=BGINFO[f]||[.5,.4,1.79,'50%',400,'l'];m.style.setProperty('--wrbg',`url(/images/${f})`);m.style.setProperty('--wrpos',i[3]);m.style.setProperty('--gx',i[0]);m.style.setProperty('--gy',i[1]);m.style.setProperty('--asp',i[2]);m.style.setProperty('--gs',i[4]+'px');m.style.setProperty('--gcx',i[5]=='l'?'68px':'calc(100vw - 68px)')}
+function pickBg(){if(!BGS.length)return;const o=BGS.filter(f=>f!=bgCur);applyBg((o.length?o:BGS)[Math.random()*(o.length||BGS.length)|0])}
 
 ws.onclose=()=>{$('menu').style.display='flex';$('mc').innerHTML='<h1>Disconnected</h1><p>Reload the page to reconnect.</p>'};
 // Background music: a 64s loop played with Web Audio so copies can overlap and cross-fade (no gap at the loop point)
