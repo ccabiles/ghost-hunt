@@ -8,6 +8,21 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family
 canvas{position:fixed;inset:0;width:100%;height:100%}
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;background:rgba(11,10,20,.92);text-align:center;padding:24px;overflow:auto}
 #menu.wr{background:linear-gradient(rgba(11,10,20,.58),rgba(11,10,20,.8)),url(/images/bg-waiting-room.jpg) 30% center/cover no-repeat} /* the waiting room's haunted-hallway backdrop */
+#chat,#chb{display:none}
+#chat{position:fixed;z-index:12;flex-direction:column;background:rgba(14,11,26,.88);border:1px solid #3a3258;box-shadow:0 0 24px rgba(0,0,0,.5);left:0;right:0;bottom:0;height:min(52vh,420px);border-radius:14px 14px 0 0;backdrop-filter:blur(4px)}
+#chat .chh{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #3a3258;font-size:15px}
+#chat .chh label{margin-left:auto;font-size:13px;color:#cfc9ea;display:flex;gap:5px;align-items:center;cursor:pointer}
+#chat #chx{background:none;border:0;color:#cfc9ea;font-size:18px;padding:0 4px;cursor:pointer;min-height:0;box-shadow:none}
+#cl{flex:1;overflow-y:auto;padding:8px 12px;font-size:14px;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+#cl div{margin:3px 0}#cl b{margin-right:6px}
+#chat form{display:flex;gap:6px;padding:8px;border-top:1px solid #3a3258}
+#chat form input{flex:1;min-width:0;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #3a3258;background:#150f26;color:#ece9fa;text-align:left}
+#chat form button{padding:8px 12px;min-height:0;font-size:14px}
+#chb{position:fixed;right:14px;bottom:14px;z-index:13;width:50px;height:50px;border-radius:50%;align-items:center;justify-content:center;font-size:22px;padding:0;min-height:0;background:#2a1f4a;border:1px solid #6b5ca8;cursor:pointer}
+#chn{position:absolute;top:-4px;right:-4px;background:#ff6b6b;color:#fff;border-radius:10px;font-size:12px;min-width:18px;height:18px;line-height:18px;padding:0 4px;display:none}
+body.chat #chb{display:flex}body.chat.chopen #chat{display:flex}body.chopen #chb{display:none}
+@media(max-height:500px) and (orientation:landscape){#chat{left:auto;top:0;bottom:0;right:0;height:auto;width:min(46vw,320px);border-radius:0}}
+@media(min-width:900px) and (hover:hover){body.chat #chat{display:flex;left:auto;top:0;bottom:0;right:0;height:auto;width:280px;border-radius:0}body.chat #chb{display:none}#menu.hc{padding-right:304px}}
 #menu::before,#menu::after{content:"";margin:auto} /* centres the content but lets tall screens scroll */
 #mc{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%}
 #menu>.logo{height:clamp(58px,11vh,104px);flex:none;pointer-events:none}
@@ -86,6 +101,7 @@ html{touch-action:manipulation}
 <div id="splash" role="button" tabindex="0" aria-label="Play now"><img id="splimg" alt="Ghost Hunt: click to play"></div>
 <canvas id="c"></canvas><div id="cov"></div><button id="leave" title="Leave the match" aria-label="Leave"><span class="lt">Leave</span><span class="li">🚪</span></button><button id="fs" title="Full screen" aria-label="Full screen">⛶</button><div id="fstip"></div><button id="mute" title="Music on/off (M)" aria-label="Music on or off">🔊</button><img id="hudlogo" src="/logo.webp" alt="Ghost Hunt">
 <div id="menu"><img class="logo" src="/logo.webp" alt="Ghost Hunt"><div id="mc"></div></div>
+<div id="chat"><div class="chh"><b>💬 Chat</b><label id="cho" style="display:none"><input type="checkbox" id="chon"> on</label><button id="chx" type="button" aria-label="Close chat">✕</button></div><div id="cl"></div><form id="cf" autocomplete="off"><input id="ci" maxlength="140" placeholder="Say something…" autocomplete="off"><button type="submit">Send</button></form></div><button id="chb" type="button" aria-label="Open chat">💬<span id="chn"></span></button>
 <script>
 const T=32,RANGE=210,HALF=.42,$=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -96,7 +112,7 @@ let edges=null,grid=null,W=0,H=0,PW=0,PH=0,base=null,sc=1,ox=0,oy=0;
 const fog=document.createElement('canvas'),fc=fog.getContext('2d');
 let camA=null,BNY=0;let NAMES_ON=(()=>{try{return localStorage.getItem('ghNames')!='0'}catch(e){return true}})();
 const names={},D={},DG={x:0,y:0,tx:0,ty:0,vis:0},keys={},mouse={x:0,y:0,down:false};
-let GLT=0,GHV=1,isSp=0,geEnd=0,sph='lobby',ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
+let CH=[],chOn=1,chUn=0,GLT=0,GHV=1,isSp=0,geEnd=0,sph='lobby',ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
 let live=true;
 const ws=(()=>{try{if(!/^https?:$/.test(location.protocol)||!location.host)throw 0;return new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host)}catch(e){live=false;return{readyState:0,send(){}}}})();
 const wall=(x,y)=>{const tx=x/T|0,ty=y/T|0;return x<0||y<0||tx>=W||ty>=H||grid[ty][tx]};
@@ -281,8 +297,9 @@ function menu(){
  const M=$('menu'),m=$('mc');
  if(!live){M.style.display='flex';m.innerHTML='<p>This page needs the game server to work. Open the link to your running game (the address that ends in onrender.com), or run <code>node server.js</code> and visit http://localhost:3000. It can’t run as a plain file or inside a preview.</p>';return}
  $('leave').style.display=$('hudlogo').style.display=$('mute').style.display=ph=='play'&&me?'block':'none';if(TOUCH)$('hudlogo').style.display='none';$('fs').style.display=ph=='play'&&me&&window.fsShow&&fsShow()?'block':'none';
+ chUpd();
  if(ph=='play'){M.style.display='none';return}
- M.style.display='flex';M.classList.toggle('wr',ph=='lobby'&&!!me);
+ M.style.display='flex';M.classList.toggle('wr',ph=='lobby'&&!!me);M.classList.toggle('hc',ph=='lobby'&&!!me&&chWide());
  if(!me){m.innerHTML=CONTROLS+'<div class="row"><input id="nm" maxlength="14" placeholder="Your name" autofocus><button id="jn">Join</button></div>';
   $('jn').onclick=join;$('nm').onkeydown=e=>{if(e.key=='Enter')join()};return}
  const mine=(scores.find(p=>p[0]==me)||[])[2]=='g'?'g':'h',score=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`Ghost ${ms[0]} – ${ms[1]} Hunters (first to ${ms[2]} rounds)`;
@@ -320,7 +337,9 @@ function join(){if(ws.readyState==1)ws.send(JSON.stringify({t:'join',name:$('nm'
 ws.onmessage=e=>{const m=JSON.parse(e.data);
  if(m.t=='m'){WN=m.wn;STRP=m.st;for(const k in D)delete D[k];DG.vis=0;buildMap(m.g,m.sd,m.ob,m.ru,m.rm)}
  else if(m.t=='l'){reviveSnd(false);if(m.ph=='over'&&ph!='over'&&m.rk=='g')sfx('ck'+(1+Math.random()*4|0),.9);else if(m.ph=='over'&&ph!='over'&&m.rk=='h')sfx('angel',.85); // ghost won: one of four cackles; hunters killed the ghost: angelic choir
-  me=m.me;host=m.host;ph=m.ph;msg=m.msg;scores=m.ps;ms=m.ms;fin=m.fin;document.body.classList.remove('gh');lastM=m.last;ovEnd=m.ov?Date.now()+m.ov:0;geEnd=m.ge?Date.now()+m.ge:0;isSp=m.sp||0;GLT=m.glt|0;GHV=m.ghv==null?1:m.ghv|0;sph=m.sph||'lobby';bo=m.bo;rn=m.rn||5;rd=m.rd||[0,5];md=m.md||'r';gm=m.gm||'r';mp=m.mp;aw=m.aw;if(ph!='awards')awT=0;if(ph=='play'&&me)musStart();else musStop();m.ps.forEach(p=>names[p[0]]=p[1]);menu()}
+  me=m.me;host=m.host;ph=m.ph;msg=m.msg;scores=m.ps;ms=m.ms;fin=m.fin;document.body.classList.remove('gh');lastM=m.last;ovEnd=m.ov?Date.now()+m.ov:0;geEnd=m.ge?Date.now()+m.ge:0;isSp=m.sp||0;chOn=m.co==null?1:m.co|0;GLT=m.glt|0;GHV=m.ghv==null?1:m.ghv|0;sph=m.sph||'lobby';bo=m.bo;rn=m.rn||5;rd=m.rd||[0,5];md=m.md||'r';gm=m.gm||'r';mp=m.mp;aw=m.aw;if(ph!='awards')awT=0;if(ph=='play'&&me)musStart();else musStop();m.ps.forEach(p=>names[p[0]]=p[1]);menu()}
+ else if(m.t=='ch'){CH=m.h||[];chRender()}
+ else if(m.t=='c'){CH.push(m.e);if(CH.length>60)CH.shift();chRender();if(!(document.body.classList.contains('chat')&&(chWide()||document.body.classList.contains('chopen')))&&m.e.i!=me){chUn++;chBadge()}}
  else if(m.t=='full')alert('The game is full (15 players).');
  else if(m.t=='s'){const pS=S;document.body.classList.toggle('gh',m.ph=='play');sfxScan(pS,m);if(m.mb&&m.mb.length&&!(pS&&pS.mb&&pS.mb.length))sfx('zap',.8);
   // the ghost is close (the ? or ! appears): this hunter alone hears one of ten ghostly whispers/breaths, at most once every 8s
@@ -332,6 +351,20 @@ ws.onmessage=e=>{const m=JSON.parse(e.data);
    if(h[9]&&!d.dz)d.bt=Date.now();d.dz=h[9]||0;
    d.down=h[5];d.rev=h[6];d.bat=h[7];d.sup=h[8]||0;d.id=h[0]}
   if(m.g){if(!DG.vis){DG.x=m.g[0];DG.y=m.g[1]}DG.tx=m.g[0];DG.ty=m.g[1];DG.vis=1}else DG.vis=0}};
+// ---- waiting-room chat: a side panel on wide screens, a button + sheet on phones ----
+const chWide=()=>matchMedia('(min-width:900px) and (hover:hover)').matches;
+function chBadge(){const n=$('chn');n.textContent=chUn>9?'9+':chUn;n.style.display=chUn?'block':'none'}
+function chRender(){const l=$('cl'),near=l.scrollHeight-l.scrollTop-l.clientHeight<60;l.textContent='';for(const e of CH){const d=document.createElement('div'),b=document.createElement('b');b.textContent=e.n;b.style.color=`hsl(${e.i*47%360} 70% 62%)`;d.append(b,document.createTextNode(e.x));l.appendChild(d)}if(near||!l.dataset.k){l.scrollTop=l.scrollHeight;l.dataset.k=1}}
+function chUpd(){const vis=ph=='lobby'&&!!me;document.body.classList.toggle('chat',vis);if(!vis)document.body.classList.remove('chopen');
+ $('cho').style.display=host==me?'flex':'none';$('chon').checked=!!chOn;const i=$('ci');i.disabled=!chOn;i.placeholder=chOn?'Say something…':'Chat is turned off';$('cf').querySelector('button').disabled=!chOn;
+ if(vis&&(chWide()||document.body.classList.contains('chopen'))&&chUn){chUn=0;chBadge()}}
+(()=>{let last=0;
+ $('cf').addEventListener('submit',e=>{e.preventDefault();const i=$('ci'),x=i.value.trim();if(!x||!chOn||Date.now()-last<1500)return;last=Date.now();ws.send(JSON.stringify({t:'chat',x}));i.value=''});
+ $('chb').onclick=()=>{document.body.classList.add('chopen');chUn=0;chBadge();chRender();setTimeout(()=>$('ci').focus(),50)};
+ $('chx').onclick=()=>document.body.classList.remove('chopen');
+ $('chon').onchange=e=>ws.send(JSON.stringify({t:'chaton',v:e.target.checked?1:0}));
+ addEventListener('resize',()=>{if($('menu').style.display!='none')$('menu').classList.toggle('hc',document.body.classList.contains('chat')&&chWide())})})();
+
 ws.onclose=()=>{$('menu').style.display='flex';$('mc').innerHTML='<h1>Disconnected</h1><p>Reload the page to reconnect.</p>'};
 // Background music: a 64s loop played with Web Audio so copies can overlap and cross-fade (no gap at the loop point)
 const MUS={ctx:null,master:null,sfx:null,buf:null,on:false,running:false,src:[],timer:0,vol:.4,muted:false,cur:Math.floor(Math.random()*3)-1,bufs:{},bolt:0,held:false,dd:false},XF=3;
