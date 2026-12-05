@@ -115,7 +115,7 @@ const CONTROLS=TOUCH?CT:CK;
 let edges=null,grid=null,W=0,H=0,PW=0,PH=0,base=null,sc=1,ox=0,oy=0;
 const fog=document.createElement('canvas'),fc=fog.getContext('2d');
 let camA=null,BNY=0;let NAMES_ON=(()=>{try{return localStorage.getItem('ghNames')!='0'}catch(e){return true}})();
-const SK=[['Classic','ghost-gold.png?v=2'],['Phantom','ghost-blue.png?v=2'],['Demon','ghost-red.png?v=2'],['Toxic','ghost-green.png?v=2']],SKI=SK.map(x=>{const i=new Image();i.src='/images/'+x[1];return i});let mySk=(()=>{try{const v=+localStorage.getItem('gh_skin');return v>=0&&v<4?v|0:0}catch(e){return 0}})();
+const SK=[['Classic','ghost-gold.png?v=5'],['Phantom','ghost-blue.png?v=5'],['Demon','ghost-red.png?v=5'],['Toxic','ghost-green.png?v=5']],SKI=SK.map(x=>{const i=new Image();i.src='/images/'+x[1];return i});let mySk=(()=>{try{const v=+localStorage.getItem('gh_skin');return v>=0&&v<4?v|0:0}catch(e){return 0}})();
 const names={},D={},DG={x:0,y:0,tx:0,ty:0,vis:0},keys={},mouse={x:0,y:0,down:false};
 let BGS=[],bgCur='',lbSeen=false,CH=[],chOn=1,chUn=0,GLT=0,GHV=1,isSp=0,geEnd=0,sph='lobby',ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
 let live=true;
@@ -618,7 +618,7 @@ function draw(dt){
   ctx.save();ctx.globalCompositeOperation='lighter';
   for(const L of LIGHTS){const f=L.fl?1+(L.fl==2?.1:.07)*Math.sin(tm*7+L.ph)+.05*Math.sin(tm*13.3+L.ph*2):1,gr=ctx.createRadialGradient(L.x,L.y,0,L.x,L.y,L.r*f);gr.addColorStop(0,`rgba(${L.col},.30)`);gr.addColorStop(1,`rgba(${L.col},0)`);ctx.fillStyle=gr;ctx.beginPath();L.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.fill()}
   ctx.restore();
-  if(S.near&&my){ctx.font='bold 26px Georgia';ctx.textAlign='center';ctx.fillStyle=S.near==2?'#ff6b8b':'#ffd25a';ctx.fillText(S.near==2?'!':'?',my.x,my.y-44)}}
+  if(S.near&&my){ctx.font='bold 26px Georgia';ctx.textAlign='center';ctx.fillStyle=S.near==2?'#ff6b8b':'#ffd25a';ctx.fillText(S.near==2?'!':'?',my.x,my.y-24)}}
  drawMagic();
  // always visible (drawn over the fog): batteries, hearts over fainted hunters, the revealed ghost, start-of-round name tags
  const litH=h=>{if(act&&STRP[lt[0]].some(([x,y,w,hh])=>h.x>=x&&h.x<=x+w&&h.y>=y&&h.y<=y+hh))return true;for(const o of hs)if(o!==h&&o.on&&!o.down&&inP(h.x,h.y,cone(o)))return true;for(const L of LIGHTS)if(Math.hypot(h.x-L.x,h.y-L.y)<L.r*.8&&inP(h.x,h.y,L.pts))return true;return false},hsd=hidH?hs.filter(litH):hs; // host test option: with the ghost's lights off and hunters hidden, a hunter shows only inside lightning, a room light or another hunter's beam
@@ -638,11 +638,11 @@ function draw(dt){
   if(!hunterSprite(h)){ctx.fillStyle=h.down?'#6b6684':`hsl(${h.id*47%360} 70% 62%)`;ctx.beginPath();ctx.arc(h.x,h.y,10,0,7);ctx.fill();
   if(!h.down){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(h.x+Math.cos(h.ang)*6,h.y+Math.sin(h.ang)*6,3.5,0,7);ctx.fill()}}
   if(h.id==me){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(h.x,h.y+13,13,5,0,0,7);ctx.stroke()}}
- if(NAMES_ON&&S.ph=='play'){const fs=Math.max(10,9.5/sc);ctx.save();ctx.globalAlpha=.7;ctx.font=fs+'px Georgia';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineJoin='round';ctx.lineWidth=fs*.25;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.fillStyle='#ece9fa'; // name over each hunter you can see (fainted too); N toggles
-  for(const h of hsd){let n=names[h.id]||'';if(n.length>8)n=n.slice(0,8)+'…';ctx.strokeText(n,h.x,h.y-24);ctx.fillText(n,h.x,h.y-24)}ctx.restore()}
+ if(NAMES_ON&&S.ph=='play'){const fs=Math.max(10,9.5/sc);ctx.save();ctx.globalAlpha=.7;ctx.font=fs+'px Georgia';ctx.textAlign='center';ctx.textBaseline='top';ctx.lineJoin='round';ctx.lineWidth=fs*.25;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.fillStyle='#ece9fa'; // name over each hunter you can see (fainted too); N toggles
+  for(const h of hsd){let n=names[h.id]||'';if(n.length>8)n=n.slice(0,8)+'…';ctx.strokeText(n,h.x,h.y+19);ctx.fillText(n,h.x,h.y+19)}ctx.restore()}
  for(const h of hsd)if(h.down)heart(h.x+18,h.y-22,13,h.rev);
  for(const h of hsd)if(!h.down&&h.bt){ // battery icon above a hunter: green, red at 20% or less, glowing blue with a super battery
-  const t=(Date.now()-h.bt)/1000;if(t>3)continue;const a=Math.min(1,t/.15,(3-t)/.5),sup=h.sup>0,low=h.bat<=20,f=Math.max(0,Math.min(1,h.bat/(sup?150:100))),bx=h.x+12,by=h.y-36,col=sup?'#4aa8ff':low?'#ff4f6d':'#7cf2a0';
+  const t=(Date.now()-h.bt)/1000;if(t>3)continue;const a=Math.min(1,t/.15,(3-t)/.5),sup=h.sup>0,low=h.bat<=20,f=Math.max(0,Math.min(1,h.bat/(sup?150:100))),bx=h.x+12,by=h.y-30,col=sup?'#4aa8ff':low?'#ff4f6d':'#7cf2a0';
   ctx.save();ctx.globalAlpha=a;if(sup){ctx.shadowColor='#6cc0ff';ctx.shadowBlur=10+6*Math.sin(Date.now()/130)}else if(low){ctx.shadowColor='#ff4f6d';ctx.shadowBlur=6}
   ctx.fillStyle='rgba(12,10,24,.82)';ctx.beginPath();ctx.roundRect(bx-2,by-2,28,15,4);ctx.fill();ctx.shadowBlur=sup?ctx.shadowBlur:0;
   ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();ctx.roundRect(bx,by,22,11,3);ctx.stroke();ctx.fillStyle=col;ctx.fillRect(bx+23,by+3,2.4,5);
