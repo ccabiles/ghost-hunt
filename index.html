@@ -530,7 +530,7 @@ function heart(x,y,s,p){
  path();ctx.fillStyle='#8a8699';ctx.fill();
  if(p>0){ctx.save();path();ctx.clip();ctx.fillStyle='#ff3355';const hgt=(bot-top)*Math.min(1,p);ctx.fillRect(x-2*s,bot-hgt,4*s,hgt+1);ctx.restore()}
  path();ctx.lineWidth=1.6;ctx.strokeStyle=p>0?'#ffd6dd':'#d8d4ea';ctx.stroke()}
-const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=9';HMI.src='/images/hunter-mask.png?v=9';
+const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=9';HMI.src='/images/hunter-mask.png?v=9';HSI.onerror=()=>{if(!HSI.rt){HSI.rt=1;setTimeout(()=>HSI.src='/images/hunter-sheet.png?v=9r',1500)}};HMI.onerror=()=>{if(!HMI.rt){HMI.rt=1;setTimeout(()=>HMI.src='/images/hunter-mask.png?v=9r',1500)}};
 const SKINC=[[255,228,200],[246,206,168],[226,176,128],[190,134,92],[143,94,62],[98,64,44]],HAIRC=[[42,34,38],[84,56,40],[128,86,56],[160,74,44],[232,196,110],[206,106,48],[190,190,202],[236,120,170]];
 let myHs=(()=>{try{const v=+localStorage.getItem('gh_hs');return v>=0&&v<6?v|0:0}catch(e){return 0}})(),myHh=(()=>{try{const v=+localStorage.getItem('gh_hh');return v>=0&&v<8?v|0:0}catch(e){return 0}})(),myHd=(()=>{try{const v=+localStorage.getItem('gh_hd');return v>=0&&v<3?v|0:0}catch(e){return 0}})(),HSD=null,HMD=null;
 function hsl2rgb(h,s,l){h/=360;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[f(0),f(8),f(4)]}
@@ -547,7 +547,7 @@ function hunterSprite(h){const cv=hunterSheet(h.id,h.av);if(!cv)return false;con
  const OR=[[2,0],[3,0],[0,0],[3,1],[2,1],[4,1],[1,0],[4,0]][m.o],row=OR[0],fl=OR[1]; // E, SE, S, SW, W, NW, N, NE -> sheet row, mirrored?
  const k=44/128,col=h.down?13:m.sp>14?m.ph|0:12,axc=h.down?66:64,ayc=h.down?84:70;
  ctx.save();ctx.translate(h.x,h.y);if(fl&&(row>1||h.down))ctx.scale(-1,1);ctx.drawImage(cv,col*128,(h.down?0:row)*128,128,128,-axc*k,-ayc*k,128*k,128*k);ctx.restore();return true}
-setInterval(()=>{const c=document.getElementById('hpv');if(!c||!me)return;const row=(scores.find(p=>p[0]==me)||[]),cv=hunterSheet(me,((row[8]|0)*6+(row[6]|0))*8+(row[7]|0)),g=c.getContext('2d');g.clearRect(0,0,96,96);if(!cv)return;const t=Date.now()/1000,view=(t/2.4|0)%3,r=[0,3,2][view],col=(t*12|0)%12;g.drawImage(cv,col*128,r*128,128,128,-4,-8,104,104)},80);
+setInterval(()=>{const c=document.getElementById('hpv');if(!c||!me)return;const row=(scores.find(p=>p[0]==me)||[]),cv=hunterSheet(me,((row[8]|0)*6+(row[6]|0))*8+(row[7]|0)),g=c.getContext('2d');g.clearRect(0,0,96,96);if(!cv){g.fillStyle='#fff';g.font='11px sans-serif';g.textAlign='center';g.fillText(HSI.complete?(HSI.naturalWidth?'sheet '+HSI.naturalWidth+'x'+HSI.naturalHeight+' (need 1792x1920)':'sheet failed to load'):'loading…',48,40);g.fillText(HMI.complete&&!HMI.naturalWidth?'mask failed to load':'',48,56);return}const t=Date.now()/1000,view=(t/2.4|0)%3,r=[0,3,2][view],col=(t*12|0)%12;g.drawImage(cv,col*128,r*128,128,128,-4,-8,104,104)},80);
 const GDIR={d:'f',fl:0};
 function ghostSprite(x,y){const im=SKI[S&&S.sk>=0&&S.sk<4?S.sk:0];if(!im||!im.complete||!im.naturalWidth){ghostShape(x,y);return}
  const t=Date.now()/1000,col=S&&S.st?12+(t*8|0)%4:S&&S.ds?16:(t*15|0)%12,row=GDIR.d=='f'?0:GDIR.d=='b'?1:2,k=52/128;
