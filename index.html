@@ -527,16 +527,17 @@ function heart(x,y,s,p){
  path();ctx.fillStyle='#8a8699';ctx.fill();
  if(p>0){ctx.save();path();ctx.clip();ctx.fillStyle='#ff3355';const hgt=(bot-top)*Math.min(1,p);ctx.fillRect(x-2*s,bot-hgt,4*s,hgt+1);ctx.restore()}
  path();ctx.lineWidth=1.6;ctx.strokeStyle=p>0?'#ffd6dd':'#d8d4ea';ctx.stroke()}
-const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=1';HMI.src='/images/hunter-mask.png?v=1';
+const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=2';HMI.src='/images/hunter-mask.png?v=2';
 function hunterSheet(id){if(HTS[id])return HTS[id];if(!HSI.complete||!HSI.naturalWidth||!HMI.complete||!HMI.naturalWidth)return null;
  const w=HSI.naturalWidth,hh=HSI.naturalHeight,cv=document.createElement('canvas');cv.width=w;cv.height=hh;const g=cv.getContext('2d');g.drawImage(HSI,0,0);
  const t=document.createElement('canvas');t.width=w;t.height=hh;const tg=t.getContext('2d');tg.fillStyle=`hsl(${id*47%360} 70% 62%)`;tg.fillRect(0,0,w,hh);tg.globalCompositeOperation='destination-in';tg.drawImage(HMI,0,0);
  g.globalCompositeOperation='multiply';g.drawImage(t,0,0);g.globalCompositeOperation='destination-in';g.drawImage(HSI,0,0);return HTS[id]=cv}
-function hunterSprite(h){const cv=hunterSheet(h.id);if(!cv)return false;const now=performance.now(),m=HM[h.id]||(HM[h.id]={x:h.x,y:h.y,t:now,sp:0,ph:0,d:'f',fl:0});
+function hunterSprite(h){const cv=hunterSheet(h.id);if(!cv)return false;const now=performance.now(),m=HM[h.id]||(HM[h.id]={x:h.x,y:h.y,t:now,sp:0,ph:0,o:2});
  const dt=Math.max(.001,(now-m.t)/1000),dist=Math.hypot(h.x-m.x,h.y-m.y);m.sp+=(Math.min(dist/dt,400)-m.sp)*Math.min(1,dt*10);if(!h.down&&dist<60&&m.sp>14)m.ph=(m.ph+dist/40*12)%12;m.x=h.x;m.y=h.y;m.t=now;
- const ca=Math.cos(h.ang),sa=Math.sin(h.ang),ax=Math.abs(ca),ay=Math.abs(sa);if(m.d=='s'){if(ay>ax*1.25)m.d=sa>0?'f':'b'}else if(ax>ay*1.25)m.d='s';else m.d=sa>0?'f':'b';if(ax>.2)m.fl=ca<0?1:0;
- const k=44/128,row=m.d=='f'?0:m.d=='b'?1:2,col=h.down?13:m.sp>14?m.ph|0:12,axc=h.down?66:64,ayc=h.down?84:70;
- ctx.save();ctx.translate(h.x,h.y);if(m.fl&&(m.d=='s'||h.down))ctx.scale(-1,1);ctx.drawImage(cv,col*128,(h.down?0:row)*128,128,128,-axc*k,-ayc*k,128*k,128*k);ctx.restore();return true}
+ const an=Math.atan2(Math.sin(h.ang),Math.cos(h.ang));let da=an-m.o*Math.PI/4;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>.5)m.o=((Math.round(an/(Math.PI/4))%8)+8)%8; // 8 facing directions, with a little stickiness so it doesn't flicker between two
+ const OR=[[2,0],[3,0],[0,0],[3,1],[2,1],[4,1],[1,0],[4,0]][m.o],row=OR[0],fl=OR[1]; // E, SE, S, SW, W, NW, N, NE -> sheet row, mirrored?
+ const k=44/128,col=h.down?13:m.sp>14?m.ph|0:12,axc=h.down?66:64,ayc=h.down?84:70;
+ ctx.save();ctx.translate(h.x,h.y);if(fl&&(row>1||h.down))ctx.scale(-1,1);ctx.drawImage(cv,col*128,(h.down?0:row)*128,128,128,-axc*k,-ayc*k,128*k,128*k);ctx.restore();return true}
 const GDIR={d:'f',fl:0};
 function ghostSprite(x,y){const im=SKI[S&&S.sk>=0&&S.sk<4?S.sk:0];if(!im||!im.complete||!im.naturalWidth){ghostShape(x,y);return}
  const t=Date.now()/1000,col=S&&S.st?12+(t*8|0)%4:S&&S.ds?16:(t*15|0)%12,row=GDIR.d=='f'?0:GDIR.d=='b'?1:2,k=52/128;
@@ -617,7 +618,7 @@ function draw(dt){
   ctx.save();ctx.globalCompositeOperation='lighter';
   for(const L of LIGHTS){const f=L.fl?1+(L.fl==2?.1:.07)*Math.sin(tm*7+L.ph)+.05*Math.sin(tm*13.3+L.ph*2):1,gr=ctx.createRadialGradient(L.x,L.y,0,L.x,L.y,L.r*f);gr.addColorStop(0,`rgba(${L.col},.30)`);gr.addColorStop(1,`rgba(${L.col},0)`);ctx.fillStyle=gr;ctx.beginPath();L.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.fill()}
   ctx.restore();
-  if(S.near&&my){ctx.font='bold 26px Georgia';ctx.textAlign='center';ctx.fillStyle=S.near==2?'#ff6b8b':'#ffd25a';ctx.fillText(S.near==2?'!':'?',my.x,my.y-24)}}
+  if(S.near&&my){ctx.font='bold 26px Georgia';ctx.textAlign='center';ctx.fillStyle=S.near==2?'#ff6b8b':'#ffd25a';ctx.fillText(S.near==2?'!':'?',my.x,my.y-44)}}
  drawMagic();
  // always visible (drawn over the fog): batteries, hearts over fainted hunters, the revealed ghost, start-of-round name tags
  const litH=h=>{if(act&&STRP[lt[0]].some(([x,y,w,hh])=>h.x>=x&&h.x<=x+w&&h.y>=y&&h.y<=y+hh))return true;for(const o of hs)if(o!==h&&o.on&&!o.down&&inP(h.x,h.y,cone(o)))return true;for(const L of LIGHTS)if(Math.hypot(h.x-L.x,h.y-L.y)<L.r*.8&&inP(h.x,h.y,L.pts))return true;return false},hsd=hidH?hs.filter(litH):hs; // host test option: with the ghost's lights off and hunters hidden, a hunter shows only inside lightning, a room light or another hunter's beam
