@@ -168,7 +168,7 @@ const hunters=()=>[...P.values()].filter(p=>p.rd&&p.id!=R.gid);
 let overEnd=0; // when the round-over screen ends (ms timestamp), so every screen can show the countdown
 const NS=()=>({dmg:0,fa:0,rv:0,near:0,bat:0,sup:0,last:0,flat:0,mv:0,fb:0,lone:0,fr:0,mm:0,gw:0,tk:0,gr:0,dsh:0,fire:0,dist:0,cl:0,cb:0,hide:0}); // match-long stats that feed the awards
 function lobby(){
- const ps=[...P.values()].map(p=>[p.id,p.name,p.pref,p.away?1:0,p.pts||0,p.sk|0,p.hs|0,p.hh|0,p.hd|0]);
+ const ps=[...P.values()].map(p=>[p.id,p.name,p.pref,p.away?1:0,p.pts||0,p.sk|0,p.hs|0,p.hh|0,p.hd|0,p.dec?1:0]);
  for(const p of P.values())send(p,{t:'l',ps,host:hostId(),ph:p.away&&!(p.sp&&ph=='play')?'lobby':ph,sp:p.sp?1:0,glt:glt?1:0,ghv:ghv?1:0,co:chatOn?1:0,mp:ph=='lobby'?0:ph=='awards'?2:1,msg,ms:[M.g,M.h,M.t],fin:M.fin,last:M.last,aw:M.aw,bo,rn,rk:ph=='over'?lastK:'',sph:ph,ge:ph=='play'&&R?Math.max(0,Math.ceil(R.time*1000)):0,ov:ph=='over'?Math.max(0,overEnd-Date.now()):0,me:p.id,gm,rd:[M.r||0,M.rt||rn],md:M.mode||gm})}
 function toLobby(m){ph='lobby';msg=m||'';for(const p of P.values()){p.away=false;p.rd=false;p.sp=false}M.g=M.h=0;lobby()}
 function startMatch(){
@@ -350,7 +350,7 @@ wss.on('connection',ws=>{
   else if(p&&m.t=='in'){const i=p.in,c=v=>Math.max(-1,Math.min(1,+v||0));i.kx=c(m.kx);i.ky=c(m.ky);i.ang=+m.ang||0;i.on=m.on?1:0;i.dash=m.dash?1:0;i.ch=m.ch?1:0}
   else if(p&&m.t=='hun'){if(!(ph=='play'&&p.rd)){p.hs=Math.max(0,Math.min(5,m.s|0));p.hh=Math.max(0,Math.min(7,m.h|0));p.hd=Math.max(0,Math.min(2,m.d|0));p.hc=Number.isFinite(+m.c)&&m.c!==null?Math.max(-1,Math.min(359,+m.c|0)):-1;lobby()}}
   else if(p&&m.t=='skin'){if(!(ph=='play'&&R&&p.id==R.gid)){p.sk=Math.max(0,Math.min(3,m.v|0));lobby()}}
-  else if(p&&m.t=='role'){p.pref=m.v=='g'?'g':'h';lobby()}
+  else if(p&&m.t=='role'){p.pref=m.v=='g'?'g':'h';p.dec=1;lobby()}
   else if(p&&m.t=='bo'&&ph=='lobby'&&p.id==hostId()&&Number.isInteger(+m.v)&&m.v>=1&&m.v<=10){bo=+m.v;lobby()}
   else if(p&&m.t=='gm'&&ph=='lobby'&&p.id==hostId()&&(m.v=='r'||m.v=='c')){gm=m.v;lobby()}
   else if(p&&m.t=='gset'&&ph=='lobby'&&p.id==hostId()){if(m.k=='l')glt=!!m.v;else if(m.k=='h'&&!glt)ghv=!!m.v;lobby()}
