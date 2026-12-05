@@ -527,7 +527,7 @@ function heart(x,y,s,p){
  path();ctx.fillStyle='#8a8699';ctx.fill();
  if(p>0){ctx.save();path();ctx.clip();ctx.fillStyle='#ff3355';const hgt=(bot-top)*Math.min(1,p);ctx.fillRect(x-2*s,bot-hgt,4*s,hgt+1);ctx.restore()}
  path();ctx.lineWidth=1.6;ctx.strokeStyle=p>0?'#ffd6dd':'#d8d4ea';ctx.stroke()}
-const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=2';HMI.src='/images/hunter-mask.png?v=2';
+const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=5';HMI.src='/images/hunter-mask.png?v=5';
 function hunterSheet(id){if(HTS[id])return HTS[id];if(!HSI.complete||!HSI.naturalWidth||!HMI.complete||!HMI.naturalWidth||HSI.naturalHeight<640)return null; // an old 3-row sheet would make the diagonal views vanish, so show the plain circle instead
  const w=HSI.naturalWidth,hh=HSI.naturalHeight,cv=document.createElement('canvas');cv.width=w;cv.height=hh;const g=cv.getContext('2d');g.drawImage(HSI,0,0);
  const t=document.createElement('canvas');t.width=w;t.height=hh;const tg=t.getContext('2d');tg.fillStyle=`hsl(${id*47%360} 70% 62%)`;tg.fillRect(0,0,w,hh);tg.globalCompositeOperation='destination-in';tg.drawImage(HMI,0,0);
