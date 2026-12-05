@@ -85,6 +85,7 @@ button.mc{cursor:pointer}.mc small{color:var(--mut);font-size:12.5px}.mc .mi{fon
 button.mc:hover:not(.sel){background:#26224a;color:var(--ink)}
 .mn{color:var(--mut)}
 .skins{margin:10px 0}.skins>b{display:block;margin-bottom:6px}.srow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.sk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px 4px;border-radius:10px;border:2px solid #3a3560;background:var(--pnl);color:var(--ink);font-size:13px;min-width:0;cursor:pointer;line-height:1.2}.sk.sel{border-color:var(--acc);background:#2c2552;color:var(--ink);box-shadow:0 0 10px rgba(255,210,90,.35)}.sk i{display:block;width:72px;height:72px;background-size:1224px 216px;background-position:0 0;background-repeat:no-repeat}button.sk.sel:hover,button.sk.sel:focus-visible,button.sk.sel:active{background:#2c2552;color:var(--ink)}button.sk:hover:not(.sel),button.sk:focus-visible:not(.sel){background:#26224a;color:var(--ink)}.sk.sel i{animation:skb 1s steps(1) infinite}@keyframes skb{0%{background-position:-0px 0}8.33%{background-position:-72px 0}16.67%{background-position:-144px 0}25%{background-position:-216px 0}33.33%{background-position:-288px 0}41.67%{background-position:-360px 0}50%{background-position:-432px 0}58.33%{background-position:-504px 0}66.67%{background-position:-576px 0}75%{background-position:-648px 0}83.33%{background-position:-720px 0}91.67%{background-position:-792px 0}}
+.hv{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap}.hv canvas{position:static;inset:auto;width:96px;height:96px;flex:none;background:rgba(20,16,40,.55);border:2px solid #3a3560;border-radius:12px}.hdb{padding:5px 9px;border-radius:8px;border:2px solid #3a3560;background:var(--pnl);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.hdb.sel{border-color:#ffd54a;background:#3a3260;color:#fff}.hv small{display:block;opacity:.75;margin:4px 0 2px;text-align:left}.hv .srow{justify-content:flex-start;gap:6px}.swt{width:28px;height:28px;border-radius:50%;border:2px solid #3a3560;padding:0;min-width:0;cursor:pointer}.swt.sel{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
 .stand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px}.stand span{padding:3px 10px;border:1px solid #3a3560;border-radius:12px;background:var(--pnl);font-size:14px}.stand b{color:var(--acc)}
 @media(max-width:560px){.mrow{grid-template-columns:1fr}}
 html{touch-action:manipulation}
@@ -321,6 +322,7 @@ function menu(){
  const roleBtns=`<div class="row"><button id="rg" class="${mine=='g'?'sel':''}">I’ll be the ghost</button><button id="rh" class="${mine=='h'?'sel':''}">I’ll be a hunter</button></div><p>Players who choose ghost take turns haunting, and everyone else hunts. If nobody picks ghost, everyone takes a turn.</p>`;
  const modeCards=`<div class="modes"><b class="mh">Game mode</b><div class="mrow">${[['r','🎲','Mode 1','Random turns','Everyone takes a turn as the ghost, picked at random'],['c','🎯','Mode 2','Choose your role','Each player picks ghost or hunter']].map(([k,i,n,t,d])=>`<${host==me?'button':'div'} class="mc${gm==k?' sel':''}" data-gm="${k}"><span class="mi">${i}</span><span><b>${n}: ${t}</b><br><small>${d}</small></span></${host==me?'button':'div'}>`).join('')}</div>${host==me?'':'<small class="mn">The host picks the mode.</small>'}</div>`;
  const meSk=(scores.find(p=>p[0]==me)||[])[5]|0,skinPick=`<div class="skins"><b>Your ghost <span style="font-weight:normal;opacity:.7">(used when it’s your turn to haunt)</span></b><div class="srow">${SK.map((x,i)=>`<button class="sk${meSk==i?' sel':''}" data-sk="${i}"><i style="background-image:url(/images/${x[1]})"></i>${x[0]}</button>`).join('')}</div></div>`;
+ const meRow=scores.find(p=>p[0]==me)||[],meHs=meRow[6]|0,meHh=meRow[7]|0,meHd=meRow[8]|0,hunPick=`<div class="skins"><b>Your hunter</b><div class="hv"><canvas id="hpv" width="96" height="96"></canvas><div><small>Head</small><div class="srow">${['Pompom hat','Boy','Girl'].map((n,i)=>`<button class="hdb${meHd==i?' sel':''}" data-hd="${i}">${n}</button>`).join('')}</div><small>Skin</small><div class="srow">${SKINC.map((c,i)=>`<button class="swt${meHs==i?' sel':''}" data-hs="${i}" style="background:rgb(${c})" aria-label="Skin ${i+1}"></button>`).join('')}</div><small>Hair${meHd==0?' (hidden under the hat)':''}</small><div class="srow"${meHd==0?' style="opacity:.35"':''}>${HAIRC.map((c,i)=>`<button class="swt${meHh==i?' sel':''}" data-hh="${i}" style="background:rgb(${c})" aria-label="Hair ${i+1}"></button>`).join('')}</div></div></div></div>`;
  const roles=gm=='r'?`<p>Random mode: you’ll all take turns being the ghost.</p>`:roleBtns;
  if(mp){m.innerHTML=`<h1>Waiting room</h1><p>${mp==2?'The match is over. Other players are still viewing the results, and the lobby opens as soon as everyone is back.':`A match is in progress (${score}). You’ll join everyone when the whole match ends.`}</p><p class="wt">${sph=='play'?`This round ends in at most <b id="gec">${gT()}</b> (sooner if the ghost is caught).`:sph=='over'?`${fin?'Match awards in':'Next round starts in'} <b id="ovc" class="ovc">${Math.max(0,Math.ceil((ovEnd-Date.now())/1000))}</b>`:''} You can change your role for the next match.</p><p>${sph=='awards'?'':isSp?'<button id="unw">Stop watching</button>':'<button id="wat">👁 Watch the game (all lights on)</button>'}</p>${roles}<ol>${list}</ol>`;
   if($('wat'))$('wat').onclick=()=>ws.send('{"t":"watch"}');if($('unw'))$('unw').onclick=()=>ws.send('{"t":"unwatch"}')}
@@ -330,9 +332,10 @@ function menu(){
   const gpan=host==me?`<div class="gpan"><b>Ghost view (testing)</b><label><input type="checkbox" id="tgL" ${GLT?'checked':''}> Lights on</label><label class="${GLT?'dis':''}"><input type="checkbox" id="tgH" ${GHV?'checked':''} ${GLT?'disabled':''}> Hunters visible</label></div>`:`<p class="gpan">Ghost view (testing): lights ${GLT?'on':'off'}${GLT?'':', hunters '+(GHV?'visible':'hidden unless lit')}</p>`;
   const noG=gm=='c'&&!scores.some(p=>!p[3]&&p[2]=='g');
   const hn=(scores.find(p=>p[0]==host)||[])[1],hostBar=hn?`<div class="hostbar">👑 Host: <b>${host==me?'You':esc(hn)}</b></div>`:'';
-  m.innerHTML=`<h1>Waiting room</h1>${hostBar}${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}${lastM?`<p><b>Last match:</b> ${esc(lastM)}</p>`:''}<details ${help?'open':''}><summary>How to play</summary>${CONTROLS}</details>${modeCards}${roles}${skinPick}<ol>${list}</ol>${len}${gpan}`+
+  m.innerHTML=`<h1>Waiting room</h1>${hostBar}${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}${lastM?`<p><b>Last match:</b> ${esc(lastM)}</p>`:''}<details ${help?'open':''}><summary>How to play</summary>${CONTROLS}</details>${modeCards}${roles}${skinPick}${hunPick}<ol>${list}</ol>${len}${gpan}`+
    (host==me?`<button id="go" ${scores.length<2||noG?'disabled':''}>Start the match</button>${scores.length<2?'<p>Needs at least 2 players: 1 ghost and 1 hunter.</p>':noG?'<p>Someone needs to choose “I’ll be the ghost” before the match can start.</p>':''}`:'<p>Waiting for the host to start…</p>')}
  const dt=m.querySelector('details');if(dt)dt.ontoggle=()=>{help=dt.open};
+ m.querySelectorAll('button[data-hs],button[data-hh],button[data-hd]').forEach(b=>b.onclick=()=>{if(b.dataset.hd!=null)myHd=+b.dataset.hd;else if(b.dataset.hs!=null)myHs=+b.dataset.hs;else myHh=+b.dataset.hh;try{localStorage.setItem('gh_hs',myHs);localStorage.setItem('gh_hh',myHh);localStorage.setItem('gh_hd',myHd)}catch(e){}ws.send(JSON.stringify({t:'hun',s:myHs,h:myHh,d:myHd}))});
  m.querySelectorAll('button[data-sk]').forEach(b=>b.onclick=()=>{mySk=+b.dataset.sk;try{localStorage.setItem('gh_skin',mySk)}catch(e){}ws.send(JSON.stringify({t:'skin',v:mySk}))});
  m.querySelectorAll('button[data-gm]').forEach(b=>b.onclick=()=>ws.send(JSON.stringify({t:'gm',v:b.dataset.gm})));
  if($('tgL'))$('tgL').onchange=e=>ws.send(JSON.stringify({t:'gset',k:'l',v:e.target.checked?1:0}));if($('tgH'))$('tgH').onchange=e=>ws.send(JSON.stringify({t:'gset',k:'h',v:e.target.checked?1:0}));
@@ -340,7 +343,7 @@ function menu(){
  if($('rh'))$('rh').onclick=()=>ws.send('{"t":"role","v":"h"}');
  if($('rsl')){$('rsl').oninput=e=>{$('slv').textContent=ltxt(+e.target.value)};$('rsl').onchange=e=>ws.send(JSON.stringify({t:gm=='r'?'rn':'bo',v:+e.target.value}))}
  if($('go'))$('go').onclick=()=>ws.send('{"t":"start"}')}
-function join(){if(ws.readyState==1)ws.send(JSON.stringify({t:'join',name:$('nm').value.trim()||'Player',sk:mySk}))}
+function join(){if(ws.readyState==1)ws.send(JSON.stringify({t:'join',name:$('nm').value.trim()||'Player',sk:mySk,hs:myHs,hh:myHh,hd:myHd}))}
 ws.onmessage=e=>{const m=JSON.parse(e.data);
  if(m.t=='m'){WN=m.wn;STRP=m.st;for(const k in D)delete D[k];DG.vis=0;buildMap(m.g,m.sd,m.ob,m.ru,m.rm)}
  else if(m.t=='l'){reviveSnd(false);if(m.ph=='over'&&ph!='over'&&m.rk=='g')sfx('ck'+(1+Math.random()*4|0),.9);else if(m.ph=='over'&&ph!='over'&&m.rk=='h')sfx('angel',.85); // ghost won: one of four cackles; hunters killed the ghost: angelic choir
@@ -356,7 +359,7 @@ ws.onmessage=e=>{const m=JSON.parse(e.data);
    // the battery icon pops up for 3s: on a pickup, when charge drops to 20%, and when the light is pressed with an empty battery
    if(d.bat!=null&&!d.down&&!h[5]){const ns=h[8]||0;if(h[7]>d.bat+.5||(ns>0&&!(d.sup>0))||(d.bat>20&&h[7]<=20))d.bt=Date.now()}
    if(h[9]&&!d.dz)d.bt=Date.now();d.dz=h[9]||0;
-   d.down=h[5];d.rev=h[6];d.bat=h[7];d.sup=h[8]||0;d.id=h[0]}
+   d.down=h[5];d.rev=h[6];d.bat=h[7];d.sup=h[8]||0;d.id=h[0];d.av=h[10]|0}
   if(m.g){if(!DG.vis){DG.x=m.g[0];DG.y=m.g[1]}DG.tx=m.g[0];DG.ty=m.g[1];DG.vis=1}else DG.vis=0}};
 // ---- waiting-room chat: a side panel on wide screens, a button + sheet on phones ----
 const chWide=()=>matchMedia('(min-width:900px) and (hover:hover)').matches;
@@ -527,17 +530,24 @@ function heart(x,y,s,p){
  path();ctx.fillStyle='#8a8699';ctx.fill();
  if(p>0){ctx.save();path();ctx.clip();ctx.fillStyle='#ff3355';const hgt=(bot-top)*Math.min(1,p);ctx.fillRect(x-2*s,bot-hgt,4*s,hgt+1);ctx.restore()}
  path();ctx.lineWidth=1.6;ctx.strokeStyle=p>0?'#ffd6dd':'#d8d4ea';ctx.stroke()}
-const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=5';HMI.src='/images/hunter-mask.png?v=5';
-function hunterSheet(id){if(HTS[id])return HTS[id];if(!HSI.complete||!HSI.naturalWidth||!HMI.complete||!HMI.naturalWidth||HSI.naturalHeight<640)return null; // an old 3-row sheet would make the diagonal views vanish, so show the plain circle instead
- const w=HSI.naturalWidth,hh=HSI.naturalHeight,cv=document.createElement('canvas');cv.width=w;cv.height=hh;const g=cv.getContext('2d');g.drawImage(HSI,0,0);
- const t=document.createElement('canvas');t.width=w;t.height=hh;const tg=t.getContext('2d');tg.fillStyle=`hsl(${id*47%360} 70% 62%)`;tg.fillRect(0,0,w,hh);tg.globalCompositeOperation='destination-in';tg.drawImage(HMI,0,0);
- g.globalCompositeOperation='multiply';g.drawImage(t,0,0);g.globalCompositeOperation='destination-in';g.drawImage(HSI,0,0);return HTS[id]=cv}
-function hunterSprite(h){const cv=hunterSheet(h.id);if(!cv)return false;const now=performance.now(),m=HM[h.id]||(HM[h.id]={x:h.x,y:h.y,t:now,sp:0,ph:0,o:2});
+const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=9';HMI.src='/images/hunter-mask.png?v=9';
+const SKINC=[[255,228,200],[246,206,168],[226,176,128],[190,134,92],[143,94,62],[98,64,44]],HAIRC=[[42,34,38],[84,56,40],[128,86,56],[160,74,44],[232,196,110],[206,106,48],[190,190,202],[236,120,170]];
+let myHs=(()=>{try{const v=+localStorage.getItem('gh_hs');return v>=0&&v<6?v|0:0}catch(e){return 0}})(),myHh=(()=>{try{const v=+localStorage.getItem('gh_hh');return v>=0&&v<8?v|0:0}catch(e){return 0}})(),myHd=(()=>{try{const v=+localStorage.getItem('gh_hd');return v>=0&&v<3?v|0:0}catch(e){return 0}})(),HSD=null,HMD=null;
+function hsl2rgb(h,s,l){h/=360;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[f(0),f(8),f(4)]}
+function hunterSheet(id,av){av|=0;const key=id+'|'+av;if(HTS[key])return HTS[key];if(!HSI.complete||!HSI.naturalWidth||!HMI.complete||!HMI.naturalWidth||HSI.naturalHeight<1920)return null; // an old 3-row sheet would make the diagonal views vanish, so show the plain circle instead
+ const w=HSI.naturalWidth,SH=640,hd=Math.min(2,Math.floor(av/48)),off=hd*SH*w*4;av%=48;
+ if(!HSD){const hh=HSI.naturalHeight;{const c=document.createElement('canvas');c.width=w;c.height=hh;const g=c.getContext('2d');g.drawImage(HSI,0,0);HSD=g.getImageData(0,0,w,hh);g.clearRect(0,0,w,hh);g.drawImage(HMI,0,0);HMD=g.getImageData(0,0,w,hh)}}
+ // jacket + hat take the player's colour, skin and hair take the chosen tone: each is a multiply of the neutral drawing, steered by one channel of the mask (R jacket, G skin, B hair)
+ const tc=hsl2rgb(id*47%360,.70,.62),sc=SKINC[Math.min(5,av>>3)].map((v,i)=>v/[255,228,200][i]),hc=HAIRC[av&7].map(v=>v/232),d=new Uint8ClampedArray(HSD.data.buffer.slice(off,off+SH*w*4)),m=HMD.data.subarray(off,off+SH*w*4);
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const mt=m[i]/255,ms=m[i+1]/255,mh=m[i+2]/255;if(!(mt||ms||mh))continue;for(let k=0;k<3;k++)d[i+k]=d[i+k]*(1+mt*(tc[k]-1)+ms*(sc[k]-1)+mh*(hc[k]-1))}
+ const cv=document.createElement('canvas');cv.width=w;cv.height=SH;cv.getContext('2d').putImageData(new ImageData(d,w,SH),0,0);return HTS[key]=cv}
+function hunterSprite(h){const cv=hunterSheet(h.id,h.av);if(!cv)return false;const now=performance.now(),m=HM[h.id]||(HM[h.id]={x:h.x,y:h.y,t:now,sp:0,ph:0,o:2});
  const dt=Math.max(.001,(now-m.t)/1000),dist=Math.hypot(h.x-m.x,h.y-m.y);m.sp+=(Math.min(dist/dt,400)-m.sp)*Math.min(1,dt*10);if(!h.down&&dist<60&&m.sp>14)m.ph=(m.ph+dist/40*12)%12;m.x=h.x;m.y=h.y;m.t=now;
  const an=Math.atan2(Math.sin(h.ang),Math.cos(h.ang));let da=an-m.o*Math.PI/4;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>.5)m.o=((Math.round(an/(Math.PI/4))%8)+8)%8; // 8 facing directions, with a little stickiness so it doesn't flicker between two
  const OR=[[2,0],[3,0],[0,0],[3,1],[2,1],[4,1],[1,0],[4,0]][m.o],row=OR[0],fl=OR[1]; // E, SE, S, SW, W, NW, N, NE -> sheet row, mirrored?
  const k=44/128,col=h.down?13:m.sp>14?m.ph|0:12,axc=h.down?66:64,ayc=h.down?84:70;
  ctx.save();ctx.translate(h.x,h.y);if(fl&&(row>1||h.down))ctx.scale(-1,1);ctx.drawImage(cv,col*128,(h.down?0:row)*128,128,128,-axc*k,-ayc*k,128*k,128*k);ctx.restore();return true}
+setInterval(()=>{const c=document.getElementById('hpv');if(!c||!me)return;const row=(scores.find(p=>p[0]==me)||[]),cv=hunterSheet(me,((row[8]|0)*6+(row[6]|0))*8+(row[7]|0)),g=c.getContext('2d');g.clearRect(0,0,96,96);if(!cv)return;const t=Date.now()/1000,view=(t/2.4|0)%3,r=[0,3,2][view],col=(t*12|0)%12;g.drawImage(cv,col*128,r*128,128,128,-4,-8,104,104)},80);
 const GDIR={d:'f',fl:0};
 function ghostSprite(x,y){const im=SKI[S&&S.sk>=0&&S.sk<4?S.sk:0];if(!im||!im.complete||!im.naturalWidth){ghostShape(x,y);return}
  const t=Date.now()/1000,col=S&&S.st?12+(t*8|0)%4:S&&S.ds?16:(t*15|0)%12,row=GDIR.d=='f'?0:GDIR.d=='b'?1:2,k=52/128;
