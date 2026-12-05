@@ -530,7 +530,7 @@ function heart(x,y,s,p){
  path();ctx.fillStyle='#8a8699';ctx.fill();
  if(p>0){ctx.save();path();ctx.clip();ctx.fillStyle='#ff3355';const hgt=(bot-top)*Math.min(1,p);ctx.fillRect(x-2*s,bot-hgt,4*s,hgt+1);ctx.restore()}
  path();ctx.lineWidth=1.6;ctx.strokeStyle=p>0?'#ffd6dd':'#d8d4ea';ctx.stroke()}
-const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=9';HMI.src='/images/hunter-mask.png?v=9';HSI.onerror=()=>{if(!HSI.rt){HSI.rt=1;setTimeout(()=>HSI.src='/images/hunter-sheet.png?v=9r',1500)}};HMI.onerror=()=>{if(!HMI.rt){HMI.rt=1;setTimeout(()=>HMI.src='/images/hunter-mask.png?v=9r',1500)}};
+const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=10';HMI.src='/images/hunter-mask.png?v=10';HSI.onerror=()=>{if(!HSI.rt){HSI.rt=1;setTimeout(()=>HSI.src='/images/hunter-sheet.png?v=10r',1500)}};HMI.onerror=()=>{if(!HMI.rt){HMI.rt=1;setTimeout(()=>HMI.src='/images/hunter-mask.png?v=10r',1500)}};
 const SKINC=[[255,228,200],[246,206,168],[226,176,128],[190,134,92],[143,94,62],[98,64,44]],HAIRC=[[42,34,38],[84,56,40],[128,86,56],[160,74,44],[232,196,110],[206,106,48],[190,190,202],[236,120,170]];
 let myHs=(()=>{try{const v=+localStorage.getItem('gh_hs');return v>=0&&v<6?v|0:0}catch(e){return 0}})(),myHh=(()=>{try{const v=+localStorage.getItem('gh_hh');return v>=0&&v<8?v|0:0}catch(e){return 0}})(),myHd=(()=>{try{const v=+localStorage.getItem('gh_hd');return v>=0&&v<3?v|0:0}catch(e){return 0}})(),HSD=null,HMD=null;
 function hsl2rgb(h,s,l){h/=360;const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[f(0),f(8),f(4)]}
