@@ -527,6 +527,16 @@ function heart(x,y,s,p){
  path();ctx.fillStyle='#8a8699';ctx.fill();
  if(p>0){ctx.save();path();ctx.clip();ctx.fillStyle='#ff3355';const hgt=(bot-top)*Math.min(1,p);ctx.fillRect(x-2*s,bot-hgt,4*s,hgt+1);ctx.restore()}
  path();ctx.lineWidth=1.6;ctx.strokeStyle=p>0?'#ffd6dd':'#d8d4ea';ctx.stroke()}
+const HSI=new Image(),HMI=new Image(),HTS={},HM={};HSI.src='/images/hunter-sheet.png?v=1';HMI.src='/images/hunter-mask.png?v=1';
+function hunterSheet(id){if(HTS[id])return HTS[id];if(!HSI.complete||!HSI.naturalWidth||!HMI.complete||!HMI.naturalWidth)return null;
+ const w=HSI.naturalWidth,hh=HSI.naturalHeight,cv=document.createElement('canvas');cv.width=w;cv.height=hh;const g=cv.getContext('2d');g.drawImage(HSI,0,0);
+ const t=document.createElement('canvas');t.width=w;t.height=hh;const tg=t.getContext('2d');tg.fillStyle=`hsl(${id*47%360} 70% 62%)`;tg.fillRect(0,0,w,hh);tg.globalCompositeOperation='destination-in';tg.drawImage(HMI,0,0);
+ g.globalCompositeOperation='multiply';g.drawImage(t,0,0);g.globalCompositeOperation='destination-in';g.drawImage(HSI,0,0);return HTS[id]=cv}
+function hunterSprite(h){const cv=hunterSheet(h.id);if(!cv)return false;const now=performance.now(),m=HM[h.id]||(HM[h.id]={x:h.x,y:h.y,t:now,sp:0,ph:0,d:'f',fl:0});
+ const dt=Math.max(.001,(now-m.t)/1000),dist=Math.hypot(h.x-m.x,h.y-m.y);m.sp+=(Math.min(dist/dt,400)-m.sp)*Math.min(1,dt*10);if(!h.down&&dist<60&&m.sp>14)m.ph=(m.ph+dist/40*12)%12;m.x=h.x;m.y=h.y;m.t=now;
+ const ca=Math.cos(h.ang),sa=Math.sin(h.ang),ax=Math.abs(ca),ay=Math.abs(sa);if(m.d=='s'){if(ay>ax*1.25)m.d=sa>0?'f':'b'}else if(ax>ay*1.25)m.d='s';else m.d=sa>0?'f':'b';if(ax>.2)m.fl=ca<0?1:0;
+ const k=44/128,row=m.d=='f'?0:m.d=='b'?1:2,col=h.down?13:m.sp>14?m.ph|0:12,axc=h.down?66:64,ayc=h.down?84:70;
+ ctx.save();ctx.translate(h.x,h.y);if(m.fl&&(m.d=='s'||h.down))ctx.scale(-1,1);ctx.drawImage(cv,col*128,(h.down?0:row)*128,128,128,-axc*k,-ayc*k,128*k,128*k);ctx.restore();return true}
 const GDIR={d:'f',fl:0};
 function ghostSprite(x,y){const im=SKI[S&&S.sk>=0&&S.sk<4?S.sk:0];if(!im||!im.complete||!im.naturalWidth){ghostShape(x,y);return}
  const t=Date.now()/1000,col=S&&S.st?12+(t*8|0)%4:S&&S.ds?16:(t*15|0)%12,row=GDIR.d=='f'?0:GDIR.d=='b'?1:2,k=52/128;
@@ -624,14 +634,14 @@ function draw(dt){
  ctx.font='11px Georgia';ctx.textAlign='center';
  for(const h of hsd){
   if(h.sup>0&&!h.down&&(h.sup>5||Math.sin(Date.now()/70)>0)){const pl=.7+.3*Math.sin(Date.now()/150),g2=ctx.createRadialGradient(h.x,h.y,4,h.x,h.y,28);g2.addColorStop(0,`rgba(90,180,255,${.75*pl})`);g2.addColorStop(1,'rgba(90,180,255,0)');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(h.x,h.y,28,0,7);ctx.fill()}
-  ctx.fillStyle=h.down?'#6b6684':`hsl(${h.id*47%360} 70% 62%)`;ctx.beginPath();ctx.arc(h.x,h.y,10,0,7);ctx.fill();
-  if(!h.down){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(h.x+Math.cos(h.ang)*6,h.y+Math.sin(h.ang)*6,3.5,0,7);ctx.fill()}
-  if(h.id==me){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.x,h.y,14,0,7);ctx.stroke()}}
+  if(!hunterSprite(h)){ctx.fillStyle=h.down?'#6b6684':`hsl(${h.id*47%360} 70% 62%)`;ctx.beginPath();ctx.arc(h.x,h.y,10,0,7);ctx.fill();
+  if(!h.down){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(h.x+Math.cos(h.ang)*6,h.y+Math.sin(h.ang)*6,3.5,0,7);ctx.fill()}}
+  if(h.id==me){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(h.x,h.y+13,13,5,0,0,7);ctx.stroke()}}
  if(NAMES_ON&&S.ph=='play'){const fs=Math.max(10,9.5/sc);ctx.save();ctx.globalAlpha=.7;ctx.font=fs+'px Georgia';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineJoin='round';ctx.lineWidth=fs*.25;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.fillStyle='#ece9fa'; // name over each hunter you can see (fainted too); N toggles
-  for(const h of hsd){let n=names[h.id]||'';if(n.length>8)n=n.slice(0,8)+'…';ctx.strokeText(n,h.x,h.y-17);ctx.fillText(n,h.x,h.y-17)}ctx.restore()}
+  for(const h of hsd){let n=names[h.id]||'';if(n.length>8)n=n.slice(0,8)+'…';ctx.strokeText(n,h.x,h.y-24);ctx.fillText(n,h.x,h.y-24)}ctx.restore()}
  for(const h of hsd)if(h.down)heart(h.x+18,h.y-22,13,h.rev);
  for(const h of hsd)if(!h.down&&h.bt){ // battery icon above a hunter: green, red at 20% or less, glowing blue with a super battery
-  const t=(Date.now()-h.bt)/1000;if(t>3)continue;const a=Math.min(1,t/.15,(3-t)/.5),sup=h.sup>0,low=h.bat<=20,f=Math.max(0,Math.min(1,h.bat/(sup?150:100))),bx=h.x+12,by=h.y-30,col=sup?'#4aa8ff':low?'#ff4f6d':'#7cf2a0';
+  const t=(Date.now()-h.bt)/1000;if(t>3)continue;const a=Math.min(1,t/.15,(3-t)/.5),sup=h.sup>0,low=h.bat<=20,f=Math.max(0,Math.min(1,h.bat/(sup?150:100))),bx=h.x+12,by=h.y-36,col=sup?'#4aa8ff':low?'#ff4f6d':'#7cf2a0';
   ctx.save();ctx.globalAlpha=a;if(sup){ctx.shadowColor='#6cc0ff';ctx.shadowBlur=10+6*Math.sin(Date.now()/130)}else if(low){ctx.shadowColor='#ff4f6d';ctx.shadowBlur=6}
   ctx.fillStyle='rgba(12,10,24,.82)';ctx.beginPath();ctx.roundRect(bx-2,by-2,28,15,4);ctx.fill();ctx.shadowBlur=sup?ctx.shadowBlur:0;
   ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();ctx.roundRect(bx,by,22,11,3);ctx.stroke();ctx.fillStyle=col;ctx.fillRect(bx+23,by+3,2.4,5);
