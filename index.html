@@ -84,6 +84,7 @@ button.mc{cursor:pointer}.mc small{color:var(--mut);font-size:12.5px}.mc .mi{fon
 .mc.sel{border-color:var(--acc);background:#2a2548;color:var(--ink)}button.mc.sel:hover,button.mc.sel:focus-visible{background:#2a2548;color:var(--ink)}
 button.mc:hover:not(.sel){background:#26224a;color:var(--ink)}
 .mn{color:var(--mut)}
+.skins{margin:10px 0}.skins>b{display:block;margin-bottom:6px}.srow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.sk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px 4px;border-radius:10px;border:2px solid #3a3560;background:var(--pnl);color:var(--ink);font-size:13px;min-width:0;cursor:pointer;line-height:1.2}.sk.sel{border-color:var(--acc);background:#2c2552;color:var(--ink);box-shadow:0 0 10px rgba(255,210,90,.35)}.sk i{display:block;width:72px;height:72px;background-size:648px 216px;background-position:0 0;background-repeat:no-repeat}button.sk.sel:hover,button.sk.sel:focus-visible,button.sk.sel:active{background:#2c2552;color:var(--ink)}button.sk:hover:not(.sel),button.sk:focus-visible:not(.sel){background:#26224a;color:var(--ink)}.sk.sel i{animation:skb 1s steps(1) infinite}@keyframes skb{0%{background-position:0 0}17%{background-position:-72px 0}33%{background-position:-144px 0}50%{background-position:-216px 0}67%{background-position:-288px 0}83%{background-position:-360px 0}}
 .stand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px}.stand span{padding:3px 10px;border:1px solid #3a3560;border-radius:12px;background:var(--pnl);font-size:14px}.stand b{color:var(--acc)}
 @media(max-width:560px){.mrow{grid-template-columns:1fr}}
 html{touch-action:manipulation}
@@ -114,6 +115,7 @@ const CONTROLS=TOUCH?CT:CK;
 let edges=null,grid=null,W=0,H=0,PW=0,PH=0,base=null,sc=1,ox=0,oy=0;
 const fog=document.createElement('canvas'),fc=fog.getContext('2d');
 let camA=null,BNY=0;let NAMES_ON=(()=>{try{return localStorage.getItem('ghNames')!='0'}catch(e){return true}})();
+const SK=[['Classic','ghost-gold.png'],['Phantom','ghost-blue.png'],['Demon','ghost-red.png'],['Toxic','ghost-green.png']],SKI=SK.map(x=>{const i=new Image();i.src='/images/'+x[1];return i});let mySk=(()=>{try{const v=+localStorage.getItem('gh_skin');return v>=0&&v<4?v|0:0}catch(e){return 0}})();
 const names={},D={},DG={x:0,y:0,tx:0,ty:0,vis:0},keys={},mouse={x:0,y:0,down:false};
 let BGS=[],bgCur='',lbSeen=false,CH=[],chOn=1,chUn=0,GLT=0,GHV=1,isSp=0,geEnd=0,sph='lobby',ovEnd=0,me=0,S=null,ph='join',host=0,msg='',scores=[],ms=[0,0,3],fin='',lastM='',bo=5,rn=5,rd=[0,5],md='r',gm='r',mp=0,aw=null,awT=0,help=false;
 let live=true;
@@ -318,6 +320,7 @@ function menu(){
  const list=scores.map(p=>`<li>${p[0]==host?'👑 ':''}${esc(p[1])}${p[0]==me?' (you)':''}${p[0]==host?'<span class="chip hostc">host</span>':''}${gm=='r'?'':`<span class="chip">${p[2]=='g'?'wants to be the ghost':'hunter'}</span>`}</li>`).join('');
  const roleBtns=`<div class="row"><button id="rg" class="${mine=='g'?'sel':''}">I’ll be the ghost</button><button id="rh" class="${mine=='h'?'sel':''}">I’ll be a hunter</button></div><p>Players who choose ghost take turns haunting, and everyone else hunts. If nobody picks ghost, everyone takes a turn.</p>`;
  const modeCards=`<div class="modes"><b class="mh">Game mode</b><div class="mrow">${[['r','🎲','Mode 1','Random turns','Everyone takes a turn as the ghost, picked at random'],['c','🎯','Mode 2','Choose your role','Each player picks ghost or hunter']].map(([k,i,n,t,d])=>`<${host==me?'button':'div'} class="mc${gm==k?' sel':''}" data-gm="${k}"><span class="mi">${i}</span><span><b>${n}: ${t}</b><br><small>${d}</small></span></${host==me?'button':'div'}>`).join('')}</div>${host==me?'':'<small class="mn">The host picks the mode.</small>'}</div>`;
+ const meSk=(scores.find(p=>p[0]==me)||[])[5]|0,skinPick=`<div class="skins"><b>Your ghost <span style="font-weight:normal;opacity:.7">(used when it’s your turn to haunt)</span></b><div class="srow">${SK.map((x,i)=>`<button class="sk${meSk==i?' sel':''}" data-sk="${i}"><i style="background-image:url(/images/${x[1]})"></i>${x[0]}</button>`).join('')}</div></div>`;
  const roles=gm=='r'?`<p>Random mode: you’ll all take turns being the ghost.</p>`:roleBtns;
  if(mp){m.innerHTML=`<h1>Waiting room</h1><p>${mp==2?'The match is over. Other players are still viewing the results, and the lobby opens as soon as everyone is back.':`A match is in progress (${score}). You’ll join everyone when the whole match ends.`}</p><p class="wt">${sph=='play'?`This round ends in at most <b id="gec">${gT()}</b> (sooner if the ghost is caught).`:sph=='over'?`${fin?'Match awards in':'Next round starts in'} <b id="ovc" class="ovc">${Math.max(0,Math.ceil((ovEnd-Date.now())/1000))}</b>`:''} You can change your role for the next match.</p><p>${sph=='awards'?'':isSp?'<button id="unw">Stop watching</button>':'<button id="wat">👁 Watch the game (all lights on)</button>'}</p>${roles}<ol>${list}</ol>`;
   if($('wat'))$('wat').onclick=()=>ws.send('{"t":"watch"}');if($('unw'))$('unw').onclick=()=>ws.send('{"t":"unwatch"}')}
@@ -327,16 +330,17 @@ function menu(){
   const gpan=host==me?`<div class="gpan"><b>Ghost view (testing)</b><label><input type="checkbox" id="tgL" ${GLT?'checked':''}> Lights on</label><label class="${GLT?'dis':''}"><input type="checkbox" id="tgH" ${GHV?'checked':''} ${GLT?'disabled':''}> Hunters visible</label></div>`:`<p class="gpan">Ghost view (testing): lights ${GLT?'on':'off'}${GLT?'':', hunters '+(GHV?'visible':'hidden unless lit')}</p>`;
   const noG=gm=='c'&&!scores.some(p=>!p[3]&&p[2]=='g');
   const hn=(scores.find(p=>p[0]==host)||[])[1],hostBar=hn?`<div class="hostbar">👑 Host: <b>${host==me?'You':esc(hn)}</b></div>`:'';
-  m.innerHTML=`<h1>Waiting room</h1>${hostBar}${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}${lastM?`<p><b>Last match:</b> ${esc(lastM)}</p>`:''}<details ${help?'open':''}><summary>How to play</summary>${CONTROLS}</details>${modeCards}${roles}<ol>${list}</ol>${len}${gpan}`+
+  m.innerHTML=`<h1>Waiting room</h1>${hostBar}${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}${lastM?`<p><b>Last match:</b> ${esc(lastM)}</p>`:''}<details ${help?'open':''}><summary>How to play</summary>${CONTROLS}</details>${modeCards}${roles}${skinPick}<ol>${list}</ol>${len}${gpan}`+
    (host==me?`<button id="go" ${scores.length<2||noG?'disabled':''}>Start the match</button>${scores.length<2?'<p>Needs at least 2 players: 1 ghost and 1 hunter.</p>':noG?'<p>Someone needs to choose “I’ll be the ghost” before the match can start.</p>':''}`:'<p>Waiting for the host to start…</p>')}
  const dt=m.querySelector('details');if(dt)dt.ontoggle=()=>{help=dt.open};
+ m.querySelectorAll('button[data-sk]').forEach(b=>b.onclick=()=>{mySk=+b.dataset.sk;try{localStorage.setItem('gh_skin',mySk)}catch(e){}ws.send(JSON.stringify({t:'skin',v:mySk}))});
  m.querySelectorAll('button[data-gm]').forEach(b=>b.onclick=()=>ws.send(JSON.stringify({t:'gm',v:b.dataset.gm})));
  if($('tgL'))$('tgL').onchange=e=>ws.send(JSON.stringify({t:'gset',k:'l',v:e.target.checked?1:0}));if($('tgH'))$('tgH').onchange=e=>ws.send(JSON.stringify({t:'gset',k:'h',v:e.target.checked?1:0}));
  if($('rg'))$('rg').onclick=()=>ws.send('{"t":"role","v":"g"}');
  if($('rh'))$('rh').onclick=()=>ws.send('{"t":"role","v":"h"}');
  if($('rsl')){$('rsl').oninput=e=>{$('slv').textContent=ltxt(+e.target.value)};$('rsl').onchange=e=>ws.send(JSON.stringify({t:gm=='r'?'rn':'bo',v:+e.target.value}))}
  if($('go'))$('go').onclick=()=>ws.send('{"t":"start"}')}
-function join(){if(ws.readyState==1)ws.send(JSON.stringify({t:'join',name:$('nm').value.trim()||'Player'}))}
+function join(){if(ws.readyState==1)ws.send(JSON.stringify({t:'join',name:$('nm').value.trim()||'Player',sk:mySk}))}
 ws.onmessage=e=>{const m=JSON.parse(e.data);
  if(m.t=='m'){WN=m.wn;STRP=m.st;for(const k in D)delete D[k];DG.vis=0;buildMap(m.g,m.sd,m.ob,m.ru,m.rm)}
  else if(m.t=='l'){reviveSnd(false);if(m.ph=='over'&&ph!='over'&&m.rk=='g')sfx('ck'+(1+Math.random()*4|0),.9);else if(m.ph=='over'&&ph!='over'&&m.rk=='h')sfx('angel',.85); // ghost won: one of four cackles; hunters killed the ghost: angelic choir
@@ -523,6 +527,10 @@ function heart(x,y,s,p){
  path();ctx.fillStyle='#8a8699';ctx.fill();
  if(p>0){ctx.save();path();ctx.clip();ctx.fillStyle='#ff3355';const hgt=(bot-top)*Math.min(1,p);ctx.fillRect(x-2*s,bot-hgt,4*s,hgt+1);ctx.restore()}
  path();ctx.lineWidth=1.6;ctx.strokeStyle=p>0?'#ffd6dd':'#d8d4ea';ctx.stroke()}
+const GDIR={d:'f',fl:0};
+function ghostSprite(x,y){const im=SKI[S&&S.sk>=0&&S.sk<4?S.sk:0];if(!im||!im.complete||!im.naturalWidth){ghostShape(x,y);return}
+ const t=Date.now()/1000,col=S&&S.st?6+(t*6|0)%2:S&&S.ds?8:(t*7.5|0)%6,row=GDIR.d=='f'?0:GDIR.d=='b'?1:2,k=52/128;
+ ctx.save();ctx.translate(x,y);if(row==2&&GDIR.fl)ctx.scale(-1,1);ctx.drawImage(im,col*128,row*128,128,128,-64*k,-60*k,128*k,128*k);ctx.restore()}
 function ghostShape(x,y){ctx.fillStyle='#ffd25a';ctx.beginPath();ctx.arc(x,y-3,11,Math.PI,0);ctx.lineTo(x+11,y+11);
  for(let i=0;i<3;i++){ctx.lineTo(x+11-i*7.33-3.67,y+6);ctx.lineTo(x+11-(i+1)*7.33,y+11)}
  ctx.closePath();ctx.fill();ctx.fillStyle='#221c3a';ctx.fillRect(x-5,y-6,3,5);ctx.fillRect(x+2,y-6,3,5)}
@@ -570,7 +578,7 @@ function draw(dt){
  if(!S||!base)return;
  const k=Math.min(1,dt*18);
  for(const id in D){const e=D[id];e.x+=(e.tx-e.x)*k;e.y+=(e.ty-e.y)*k}
- DG.x+=(DG.tx-DG.x)*k;DG.y+=(DG.ty-DG.y)*k;
+ {const ox_=DG.x,oy_=DG.y;DG.x+=(DG.tx-DG.x)*k;DG.y+=(DG.ty-DG.y)*k;const mx_=DG.x-ox_,my_=DG.y-oy_;if(Math.hypot(mx_,my_)>.25){const ay=Math.abs(my_),ax=Math.abs(mx_);if(GDIR.d=='s'){if(ay>ax*1.3)GDIR.d=my_>0?'f':'b'}else if(ax>ay*1.3)GDIR.d='s';else GDIR.d=my_>0?'f':'b';if(ax>.12)GDIR.fl=mx_<0?1:0}}
  const aw=vw-SA[1]-SA[3];sc=Math.min(aw/PW,(vh-top-SA[2])/PH);ox=SA[3]+(aw-PW*sc)/2;oy=top+(vh-top-SA[2]-PH*sc)/2;
  // start of round: the camera glides in on the ghost while the banner announces it, then glides back out once it has faded away
  {const e0=S.ph=='play'?300-S.time:99,ez=x=>x*x*x*(x*(x*6-15)+10);
@@ -639,7 +647,7 @@ function draw(dt){
   ctx.beginPath();ctx.arc(bx+10,by+17,3.6,0,7);ctx.fill();ctx.beginPath();ctx.arc(bx+16,by+24,2.2,0,7);ctx.fill();
   ctx.fillStyle='#3a3552';ctx.textAlign='center';ctx.fillText(txt,bx,by+4);ctx.textAlign='left';ctx.restore()}
  const gfa=(S.role!='ghost'&&S.ph=='play'&&el<7)?(el<5.8?1:Math.max(0,(7-el)/1.2)):1; // hunters watch the ghost fade away over the last 1.2s of its reveal
- if(DG.vis&&gfa>0){ctx.save();const sf=!!S.gs&&S.ph=='play';ctx.globalAlpha=gfa*(sf&&Math.sin(Date.now()/45)>0?.3:1);const gl=ctx.createRadialGradient(DG.x,DG.y,2,DG.x,DG.y,30);gl.addColorStop(0,sf?'rgba(150,215,255,.6)':'rgba(255,210,90,.45)');gl.addColorStop(1,sf?'rgba(150,215,255,0)':'rgba(255,210,90,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(DG.x,DG.y,30,0,7);ctx.fill();ghostShape(DG.x,DG.y);ctx.restore()}
+ if(DG.vis&&gfa>0){ctx.save();const sf=!!S.gs&&S.ph=='play';ctx.globalAlpha=gfa*(sf&&Math.sin(Date.now()/45)>0?.3:1);const gl=ctx.createRadialGradient(DG.x,DG.y,2,DG.x,DG.y,30);gl.addColorStop(0,sf?'rgba(150,215,255,.6)':'rgba(255,210,90,.45)');gl.addColorStop(1,sf?'rgba(150,215,255,0)':'rgba(255,210,90,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(DG.x,DG.y,30,0,7);ctx.fill();ghostSprite(DG.x,DG.y);ctx.restore()}
  // smoke puffs rise off the ghost while a flashlight beam is burning it
  if(S.gl&&DG.vis){smkAcc+=dt*55;while(smkAcc>=1){smkAcc--;SMK.push({x:DG.x+(Math.random()-.5)*14,y:DG.y+(Math.random()-.3)*12,vx:(Math.random()-.5)*26,vy:-(24+Math.random()*34),l:0,L:.8+Math.random()*.8,r:6+Math.random()*5,w:Math.random()*6})}}
  for(let i=SMK.length-1;i>=0;i--){const p=SMK[i];p.l+=dt;if(p.l>=p.L){SMK.splice(i,1);continue}const k=p.l/p.L;p.x+=(p.vx+Math.sin(p.l*5+p.w)*10)*dt;p.y+=p.vy*dt;const r=p.r*(1+k*2.6),al=.8*Math.pow(1-k,1.2);const sg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);sg.addColorStop(0,`rgba(205,200,220,${al})`);sg.addColorStop(1,'rgba(150,145,170,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill()}
