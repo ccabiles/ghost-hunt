@@ -168,7 +168,7 @@ const hunters=()=>[...P.values()].filter(p=>p.rd&&p.id!=R.gid);
 let overEnd=0; // when the round-over screen ends (ms timestamp), so every screen can show the countdown
 const NS=()=>({dmg:0,fa:0,rv:0,near:0,bat:0,sup:0,last:0,flat:0,mv:0,fb:0,lone:0,fr:0,mm:0,gw:0,tk:0,gr:0,dsh:0,fire:0,dist:0,cl:0,cb:0,hide:0}); // match-long stats that feed the awards
 function lobby(){
- const ps=[...P.values()].map(p=>[p.id,p.name,p.pref,p.away?1:0,p.pts||0,p.sk|0]);
+ const ps=[...P.values()].map(p=>[p.id,p.name,p.pref,p.away?1:0,p.pts||0,p.sk|0,p.hs|0,p.hh|0,p.hd|0]);
  for(const p of P.values())send(p,{t:'l',ps,host:hostId(),ph:p.away&&!(p.sp&&ph=='play')?'lobby':ph,sp:p.sp?1:0,glt:glt?1:0,ghv:ghv?1:0,co:chatOn?1:0,mp:ph=='lobby'?0:ph=='awards'?2:1,msg,ms:[M.g,M.h,M.t],fin:M.fin,last:M.last,aw:M.aw,bo,rn,rk:ph=='over'?lastK:'',sph:ph,ge:ph=='play'&&R?Math.max(0,Math.ceil(R.time*1000)):0,ov:ph=='over'?Math.max(0,overEnd-Date.now()):0,me:p.id,gm,rd:[M.r||0,M.rt||rn],md:M.mode||gm})}
 function toLobby(m){ph='lobby';msg=m||'';for(const p of P.values()){p.away=false;p.rd=false;p.sp=false}M.g=M.h=0;lobby()}
 function startMatch(){
@@ -260,7 +260,7 @@ function end(m,k){ // k: h hunters win the round, g ghost wins the round, d draw
 // walking distance (in tiles, 4-way, around corners but never through walls) from a point: the "?" / "!" only count hunters the ghost could reach by an open path
 function walkMap(x,y,max){const m=new Map(),sx=x/T|0,sy=y/T|0;if(sx<0||sy<0||sx>=W||sy>=H)return m;m.set(sy*W+sx,0);const q=[[sx,sy]];for(let i=0;i<q.length;i++){const [cx,cy]=q[i],dd=m.get(cy*W+cx);if(dd>=max)continue;for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+ax,ny=cy+ay;if(nx<0||ny<0||nx>=W||ny>=H||grid[ny][nx]===1||grid[ny][nx]===2||m.has(ny*W+nx))continue;m.set(ny*W+nx,dd+1);q.push([nx,ny])}}return m}
 function snap(){
- if(!R)return;const g=R.g,all=ph!='play',pdm=walkMap(g.x,g.y,7),pd=p=>{const v=pdm.get((p.y/T|0)*W+(p.x/T|0));return v===undefined?99:v},L=hunters().map(h=>[h.id,h.x|0,h.y|0,+h.ang.toFixed(2),h.on?1:0,h.down?1:0,+h.rev.toFixed(2),Math.round(h.bat),+Math.max(0,h.sup||0).toFixed(1),h.in&&h.in.on&&h.bat<=0?1:0]);
+ if(!R)return;const g=R.g,all=ph!='play',pdm=walkMap(g.x,g.y,7),pd=p=>{const v=pdm.get((p.y/T|0)*W+(p.x/T|0));return v===undefined?99:v},L=hunters().map(h=>[h.id,h.x|0,h.y|0,+h.ang.toFixed(2),h.on?1:0,h.down?1:0,+h.rev.toFixed(2),Math.round(h.bat),+Math.max(0,h.sup||0).toFixed(1),h.in&&h.in.on&&h.bat<=0?1:0,((h.hd|0)*6+(h.hs|0))*8+(h.hh|0)+((h.hc===undefined?-1:h.hc)+1)*144]);
  for(const p of P.values()){
   if(p.away&&!(p.sp&&ph=='play'))continue; // late joiners who chose to watch get the full, fully lit view
   const isG=p.id==R.gid,ob=isG||!p.rd||all,d=ob?9999:dist(p,g);
@@ -345,9 +345,10 @@ wss.on('connection',ws=>{
  ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}
   if(m.t=='join'&&!p){
    if(P.size>=MAXP)return ws.send('{"t":"full"}');
-   p={ws,id:nid++,name:String(m.name||'Player').slice(0,14),score:0,pts:0,st:NS(),pref:'h',sk:Math.max(0,Math.min(3,m.sk|0)),away:ph!='lobby',rd:false,x:0,y:0,r:9,ang:0,on:false,down:false,rev:0,bat:100,revs:0,in:{kx:0,ky:0,ang:0,on:0,dash:0,ch:0}};
+   p={ws,id:nid++,name:String(m.name||'Player').slice(0,14),score:0,pts:0,st:NS(),pref:'h',sk:Math.max(0,Math.min(3,m.sk|0)),hs:Math.max(0,Math.min(5,m.hs|0)),hh:Math.max(0,Math.min(7,m.hh|0)),hd:Math.max(0,Math.min(2,m.hd|0)),hc:Number.isFinite(+m.hc)&&m.hc!==null?Math.max(-1,Math.min(359,+m.hc|0)):-1,away:ph!='lobby',rd:false,x:0,y:0,r:9,ang:0,on:false,down:false,rev:0,bat:100,revs:0,in:{kx:0,ky:0,ang:0,on:0,dash:0,ch:0}};
    P.set(p.id,p);send(p,mapMsg());send(p,{t:'ch',h:chat});lobby()}
   else if(p&&m.t=='in'){const i=p.in,c=v=>Math.max(-1,Math.min(1,+v||0));i.kx=c(m.kx);i.ky=c(m.ky);i.ang=+m.ang||0;i.on=m.on?1:0;i.dash=m.dash?1:0;i.ch=m.ch?1:0}
+  else if(p&&m.t=='hun'){if(!(ph=='play'&&p.rd)){p.hs=Math.max(0,Math.min(5,m.s|0));p.hh=Math.max(0,Math.min(7,m.h|0));p.hd=Math.max(0,Math.min(2,m.d|0));p.hc=Number.isFinite(+m.c)&&m.c!==null?Math.max(-1,Math.min(359,+m.c|0)):-1;lobby()}}
   else if(p&&m.t=='skin'){if(!(ph=='play'&&R&&p.id==R.gid)){p.sk=Math.max(0,Math.min(3,m.v|0));lobby()}}
   else if(p&&m.t=='role'){p.pref=m.v=='g'?'g':'h';lobby()}
   else if(p&&m.t=='bo'&&ph=='lobby'&&p.id==hostId()&&Number.isInteger(+m.v)&&m.v>=1&&m.v<=10){bo=+m.v;lobby()}
