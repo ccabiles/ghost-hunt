@@ -210,10 +210,11 @@ function begin(){
 
 // ---- solo mode: one hunter against a computer ghost, 3 lives, 3 levels ----
 const LVL=[null, // gs: ghost speed vs a normal ghost; ev: runs away when you are this close (level 1); hunt: always hunts you (level 3); agr: how far it notices you; cb/fd/rest: chase seconds, run-away seconds, pause; hf: run-away seconds after being hit; mg: seconds between magic casts
- {name:'First Haunting',hp:15,gs:.65,tm:240,K:9,stat:1,nc:1,hf:5}, // 1: the ghost never moves; find it with your beam (map grows each stage)
- {name:'Restless Spirit',hp:40,gs:.85,tm:240,K:9,react:1,nc:1,hf:5}, // 2: the ghost only moves when your beam hits it, then runs away
+ {name:'First Haunting',hp:15,gs:.65,tm:240,K:9,stat:1,hf:5}, // 1: the ghost never moves; find it with your beam (map grows each stage)
+ {name:'Restless Spirit',hp:40,gs:.85,tm:240,K:9,react:1,hf:5}, // 2: the ghost only moves when your beam hits it, then runs away
  {name:'Angry Spirit',w:35,h:22,hp:100,gs:.85,tm:270,vis:0,agr:230,cb:6,fd:6,rest:1,hf:5,dash:1,dcd:7,mg:60,flee:0,K:7}, // 3: chases and runs away about equally
  {name:'Wrath of the Manor',w:41,h:25,hp:140,gs:.93,tm:300,vis:0,hunt:1,agr:999,hf:5,dash:1,dcd:14,mg:35,flee:1,K:5}]; // 4: hunts you down
+LVL[5]={name:'The Final Haunting',w:41,h:25,hp:1,gs:1,tm:360,K:5,bsp:1.5,multi:1,hf:5,vis:0}; // 5: the final level, all four ghost types hunt on the full map at once (each uses its level-1..4 stage-4 behaviour); more batteries and faster respawns
 const MAPS=[null,{w:12,h:12,rt:1,empty:1,K:4},{w:23,h:15,rt:4,K:6},{w:31,h:19,rt:8,K:8},{w:41,h:25,K:9}]; // level 1 and 2 stages: a bare 10x10 room, 4 rooms, 8 rooms, the full map
 const LVSK=[0,0,1,3,2]; // ghost skin per level: 1 yellow, 2 blue, 3 green, 4 red
 
@@ -227,7 +228,8 @@ function inCtx(c,fn){const sv=snapG();loadG(c.s);try{fn()}finally{c.s=snapG();lo
 function soloExit(p){ // back to the waiting room
  SG.delete(p.id);p.sg=null;p.rd=false;p.down=false;p.on=false;p.away=ph!='lobby';P.set(p.id,p);send(p,mapMsg());send(p,{t:'ch',h:chat});lobby()}
 // each level has 4 stages (1-1 ... 3-4): stage 1 is a gentler version of the level, stage 4 the toughest
-function stageCfg(lv,st){const B=LVL[lv],f=(st-1)/3,c={...B};c.hp=Math.round(B.hp*(.8+.4*f));c.gs=B.gs*(.9+.1*f);c.K=Math.max(3,B.K+Math.round(2*(1-f)));if(B.mg)c.mg=Math.round(B.mg*(1.5-.5*f));if(B.dcd)c.dcd=Math.round(B.dcd*(1.5-.5*f));if(B.cb)c.cb=Math.round(B.cb*(.65+.35*f));if(B.ev)c.ev=Math.round(B.ev*(.8+.2*f));if(B.vis)c.vis=+(B.vis*(.8+.4*f)).toFixed(1);
+function stageCfg(lv,st){if(lv==5)return{...LVL[5]};const B=LVL[lv],f=(st-1)/3,c={...B};c.hp=Math.round(B.hp*(.8+.4*f));c.gs=B.gs*(.9+.1*f);c.K=Math.max(3,B.K+Math.round(2*(1-f)));if(B.mg)c.mg=Math.round(B.mg*(1.5-.5*f));if(B.dcd)c.dcd=Math.round(B.dcd*(1.5-.5*f));if(B.cb)c.cb=Math.round(B.cb*(.65+.35*f));if(B.ev)c.ev=Math.round(B.ev*(.8+.2*f));if(B.vis)c.vis=+(B.vis*(.8+.4*f)).toFixed(1);
+ if(lv>=3){c.w=st<=2?31:41;c.h=st<=2?19:25} // levels 3 and 4: stages 1-2 on a 31x19 map, stages 3-4 on the full 41x25 map
  if(lv<=2)Object.assign(c,MAPS[st],{vis:0}); // levels 1 and 2: the map grows stage by stage
  c.K=(lv<=2?[1,1,2,2]:[3,3,3,3])[st-1]; // normal batteries lying around at once (they are replaced as they are picked up): few in single player
  if(lv==1)c.hp=15;
@@ -253,6 +255,15 @@ function beginSoloIn(p,lv,st){
  if(!pm.has((gy/T|0)*W+(gx/T|0))||!free([gx/T|0,gy/T|0])){const[nx,ny]=tc(pick(([x,y])=>Math.hypot(x*T+T/2-p.x,y*T+T/2-p.y)>md)||pick(()=>true));R.g.x=nx;R.g.y=ny}
  for(let i=0;i<R.K;i++){const[x,y]=tc(pick(()=>true));R.pk.push({x,y})}
  R.parts=[];solo.pf=0;solo.el=0;for(let i=0;i<3;i++){const[x,y]=tc(pick(([a,b])=>R.parts.every(q=>Math.hypot(q.x-(a*T+T/2),q.y-(b*T+T/2))>T*3))||pick(()=>true));R.parts.push({x,y,i})}
+ if(L.multi){ // final level: four ghosts (yellow, blue, green, red), each with its own state; slot 0 is the one in R.g/R.ai/R.bot
+  R.gl=[];R.l5=L;R.nf=12+Math.random()*8;const used=[];
+  for(const t of[1,2,3,4]){const cf=stageCfg(t,4);let x,y;
+   {[x,y]=tc(pick(([a,b])=>Math.hypot(a*T+T/2-p.x,b*T+T/2-p.y)>md&&used.every(u=>Math.hypot(u[0]-(a*T+T/2),u[1]-(b*T+T/2))>T*5))||pick(([a,b])=>Math.hypot(a*T+T/2-p.x,b*T+T/2-p.y)>md)||pick(()=>true))}
+   used.push([x,y]);if(t==1){R.g.x=x;R.g.y=y}
+   const bt=t==1?R.bot:{id:0,name:'Ghost',ws:{readyState:3},sk:LVSK[t],st:NS(),in:{kx:0,ky:0,ang:0,on:0,dash:0,ch:0}};bt.sk=LVSK[t];
+   const gg=t==1?R.g:{x,y,r:9,hp:cf.hp,max:cf.hp,dash:0,dcd:0,charge:0,lit:0,stun:0,vis:0,fcd:0};if(t==1){gg.hp=cf.hp;gg.max=cf.hp}
+   const ai=t==1?R.ai:{cb:0,rest:3,et:0,mc:cf.mg*.6,ch:0,wt:0,fl:0,fleeing:0,pt:0};
+   R.gl.push({t,g:gg,ai,bot:bt,cfg:cf,vt:cf.vis||2,id:t})}}
  ph='play';msg='';lobby()}
 function soloEnd(win,text){
  const L=solo.cfg;solo.res=win?1:2;solo.stars=win?1+(solo.lives>=2?1:0)+((solo.pf|0)>=3?1:0):0;
@@ -351,12 +362,12 @@ function snap(){
   if(p.away&&!(p.sp&&ph=='play'))continue; // late joiners who chose to watch get the full, fully lit view
   const isG=p.id==R.gid,ob=isG||!p.rd||all,d=ob?9999:dist(p,g);
   // the ghost's position is only sent when this player is allowed to see it
-  send(p,{t:'s',ph,role:isG?'ghost':p.rd?'hunter':'spec',hs:L,g:(ob||g.lit>0||g.vis>0)?[g.x|0,g.y|0]:null,gl:g.lit>0?1:0,gs:g.safe>0?1:0,ds:g.dash>0?1:0,sk:(R.bot||P.get(R.gid)||{}).sk|0,so:solo?[solo.lv,solo.lives,solo.res||0,solo.stars||0,solo.st,solo.pf|0,solo.el|0,solo.pm|0]:0,cg:+(R.cg||0).toFixed(1),
-   hp:g.hp,mx:g.max,time:R.time,bat:p.bat,gid:R.gid,pk:R.pk,pp:R.parts?R.parts.map(q=>[q.x|0,q.y|0,q.i]):0,sc:[M.g,M.h,M.t],lt:R.lt?[R.lt.s,+R.lt.t.toFixed(2)]:null,st:g.stun>0?1:0,al:R.al?[R.al.n,+R.al.t.toFixed(1)]:null,ring:R.ring,mc:R.mcs.map(m=>[+m.t.toFixed(2),m.c]),mb:R.mb.map(b=>[b.x,b.y,+b.t.toFixed(2)]),ch:g.charge,dc:g.dcd,near:p.down?0:d<80&&pd(p)<=4?2:d<150&&pd(p)<=7?1:0})}}
+  send(p,{t:'s',ph,role:isG?'ghost':p.rd?'hunter':'spec',hs:L,g:(!(R.gl&&g.hp<=0)&&(ob||g.lit>0||g.vis>0))?[g.x|0,g.y|0]:null,gl:g.lit>0?1:0,gs:g.safe>0?1:0,ds:g.dash>0?1:0,sk:(R.bot||P.get(R.gid)||{}).sk|0,so:solo?[solo.lv,solo.lives,solo.res||0,solo.stars||0,solo.st,solo.pf|0,solo.el|0,solo.pm|0]:0,cg:+(R.cg||0).toFixed(1),
+   hp:R.gl?R.gl.reduce((a,s)=>a+Math.max(0,s.g.hp),0):g.hp,mx:R.gl?R.gl.reduce((a,s)=>a+s.g.max,0):g.max,ghp:R.gl?Math.max(0,g.hp):null,gmx:g.max,xg:R.gl?R.gl.slice(1).filter(s=>s.g.hp>0&&(s.g.lit>0||s.g.vis>0)).map(s=>[s.id,s.g.x|0,s.g.y|0,s.bot.sk,s.g.lit>0?1:0,s.g.stun>0?1:0,s.g.dash>0?1:0,s.g.safe>0?1:0,Math.max(0,Math.round(s.g.hp)),s.g.max]):0,time:R.time,bat:p.bat,gid:R.gid,pk:R.pk,pp:R.parts?R.parts.map(q=>[q.x|0,q.y|0,q.i]):0,sc:[M.g,M.h,M.t],lt:R.lt?[R.lt.s,+R.lt.t.toFixed(2)]:null,st:g.stun>0?1:0,al:R.al?[R.al.n,+R.al.t.toFixed(1)]:null,ring:R.ring,mc:R.mcs.map(m=>[+m.t.toFixed(2),m.c]),mb:R.mb.map(b=>[b.x,b.y,+b.t.toFixed(2)]),ch:g.charge,dc:g.dcd,near:p.down?0:d<80&&pd(p)<=4?2:d<150&&pd(p)<=7?1:0})}}
 
 function tick(){
  if(ph!='play')return;
- const dt=1/30,g=R.g,gp=R.bot||P.get(R.gid),hs=hunters();
+ const dt=1/30,hs=hunters();let g=R.g,gp=R.bot||P.get(R.gid);
  if(!gp)return ghostGone();
  R.time-=dt;if(solo)solo.el=(solo.el||0)+dt;R.ring=Math.max(0,R.ring-dt);
  // magic circles: after MCT seconds every hunter standing inside one (with a clear line to its centre) loses all battery
@@ -369,7 +380,7 @@ function tick(){
 if(R.al&&(R.al.t-=dt)<=0)R.al=null;
  // lightning: 1.5s of flickering windows as a warning, then 1.2s of light through that side's windows
  if(R.lt){R.lt.t+=dt;
-  if(R.lt.t>=1.5&&R.lt.t<2.7&&!R.lt.hit&&inStrip(R.lt.s,g)){R.lt.hit=1;g.vis=Math.max(g.vis,4)} // lightning reveals the ghost to every hunter for 4s (no stun)
+  if(R.lt.t>=1.5&&R.lt.t<2.7&&!R.lt.hit){const gs=R.gl?R.gl.filter(s=>s.g.hp>0).map(s=>s.g):[g];for(const x of gs)if(inStrip(R.lt.s,x)){R.lt.hit=1;x.vis=Math.max(x.vis,4)}} // lightning reveals the ghost to every hunter for 4s (no stun)
   if(R.lt.t>=2.7)R.lt=null}
  else{R.nf-=dt;if(R.nf<=0){R.lt={s:Math.random()*4|0,t:0,hit:0};R.nf=14+Math.random()*10}}
  for(const h of hs){
@@ -377,11 +388,13 @@ if(R.al&&(R.al.t-=dt)<=0)R.al=null;
   const i=h.in,l=Math.hypot(i.kx,i.ky)||1;
   const hx0=h.x,hy0=h.y;move(h,i.kx/l*105*dt,i.ky/l*105*dt);h.st.dist+=Math.hypot(h.x-hx0,h.y-hy0);h.ang=i.ang;h.on=!!i.on&&h.bat>0;
   if(h.sup>0){h.sup-=dt;if(h.sup<=0){h.sup=0;h.bat=Math.min(h.bat,100)}}
-  if(h.on){h.bat-=100/30*dt;if(h.bat<=0){h.bat=0;h.on=false;h.sup=0;h.st.flat++}}
+  if(h.on){h.bat-=100/30*dt*(solo?2:1);if(h.bat<=0){h.bat=0;h.on=false;h.sup=0;h.st.flat++}}
   if(R.parts)for(let k=R.parts.length-1;k>=0;k--)if(dist(h,R.parts[k])<18){solo.pm=(solo.pm|0)|1<<R.parts[k].i;R.parts.splice(k,1);solo.pf=(solo.pf|0)+1;if(solo.pf>=3&&!R.su){R.su=1;const[sx,sy]=tc(pick(()=>true));R.pk.push({x:sx,y:sy,s:1});R.sp=40+Math.random()*30}}
   for(let k=R.pk.length-1;k>=0;k--)if(dist(h,R.pk[k])<18){if(R.pk[k].s){h.sup=SUPT;h.bat=150;h.st.sup++}else{h.st.bat++;if(h.bat<100)h.bat=Math.min(100,h.bat+60)};R.pk.splice(k,1)}}
- if(R.pk.filter(q=>!q.s).length<R.K){R.spawn-=dt;if(R.spawn<=0){R.spawn=4;const[x,y]=tc(pick(()=>true));R.pk.push({x,y})}}else R.spawn=4;
+ if(R.pk.filter(q=>!q.s).length<R.K){R.spawn-=dt;if(R.spawn<=0){R.spawn=solo&&solo.cfg.bsp||4;const[x,y]=tc(pick(()=>true));R.pk.push({x,y})}}else R.spawn=solo&&solo.cfg.bsp||4;
  if(!R.pk.some(q=>q.s)&&!hs.some(h=>h.sup>0)&&(!solo||(R.su&&hs.some(h=>h.bat<=0)))){R.sp-=dt;if(R.sp<=0){R.sp=40+Math.random()*30;const[x,y]=tc(pick(()=>true));R.pk.push({x,y,s:1})}}
+ let chg=false;
+ const GP=()=>{
  const wasSt=g.stun>0;g.stun=Math.max(0,g.stun-dt);if(wasSt&&g.stun<=0)g.boost=1.2;g.boost=Math.max(0,(g.boost||0)-dt);g.safe=Math.max(0,(g.safe||0)-dt); // when a stun wears off the ghost gets a short burst of speed to try to escape
  g.vis=Math.max(0,g.vis-dt);g.fcd=Math.max(0,g.fcd-dt);
  if(R.bot){aiGhost(dt,hs[0]);R.cg=Math.max(0,(R.cg||0)-dt);R.vt-=dt;if(R.vt<=0&&solo.cfg.vis){g.vis=Math.max(g.vis,1.3);R.vt=solo.cfg.vis}}
@@ -395,17 +408,19 @@ if(R.al&&(R.al.t-=dt)<=0)R.al=null;
  const gdx=g.x-gx0,gdy=g.y-gy0;
  for(const o of hs)if(o.down&&o.drag>0){o.drag-=dt;const ox=o.x,oy=o.y;move(o,gdx,gdy);o.dragd-=Math.hypot(o.x-ox,o.y-oy);if(o.dragd<=0)o.drag=0}
  for(const h of hs){if(h.down)continue;if(dist(h,g)<150&&los(h.x,h.y,g.x,g.y))h.st.near+=dt;if(hs.length>=3&&!hs.some(o=>o!==h&&!o.down&&dist(o,h)<300))h.st.lone+=dt}
- let n=0,ne=0,chg=false;const hb=[];
+ let n=0,ne=0;const hb=[];
  for(const h of hs){if(!h.on||h.down)continue;
   if(hit(h,g)){n++;hb.push(h);ne+=wt(h)}
   for(const o of hs)if(o.down&&hit(h,o)){o.rev+=dt/10*(h.sup>0?1.25:1);o.rbeam=1;if(o.rev>=1){if(dist(o,g)<200)o.st.cl++;o.rvr=1;o.down=false;o.rev=0;o.bat=Math.max(o.bat,40);o.drag=0;h.revs++;h.st.rv++}}}
  if(n){const dm=9*Math.pow(ne,.75)*dt;g.hp-=dm;gp.st.tk+=dm;gp.st.fire+=dt;if(!R.fb){R.fb=1;hb.reduce((a,b)=>wt(b)>wt(a)?b:a).st.fb++}for(const h of hb)h.st.dmg+=dm*wt(h)/ne;g.lit=.25;g.safe=1.5;if(g.fcd<=0){g.stun=Math.max(g.stun,Math.min(1.2,.5+.15*n));g.fcd=3.5}}else g.lit=Math.max(0,g.lit-dt);
  if(300-R.time>7){if(n)R.hf=0;else{R.hf+=dt;gp.st.hide=Math.max(gp.st.hide,R.hf)}}
- for(const h of hs)if(!h.down&&!(g.safe>0)&&!(solo&&solo.cfg.nc)&&dist(h,g)<19){
+ for(const h of hs)if(!h.down&&!(g.safe>0)&&dist(h,g)<19){
   if(solo){solo.lives--;h.st.fa++;R.cg=1.4;if(solo.lives>0){[h.x,h.y]=tc(pick(([x,y])=>Math.hypot(x*T+T/2-g.x,y*T+T/2-g.y)>300));h.bat=Math.max(h.bat,60);h.on=false;g.stun=Math.max(g.stun,2.5);g.charge=0;if(R.ai){R.ai.cb=0;R.ai.ch=0;R.ai.rest=10;R.ai.fleeing=8;R.ai.ft=tc(pick(([x,y])=>Math.hypot(x*T+T/2-h.x,y*T+T/2-h.y)>400)||pick(()=>true))}continue}}
   h.down=true;h.on=false;h.rev=0;h.drag=2.5;h.dragd=192;chg=true;h.st.fa++;R.fc++;R.lastF=h.id;gp.st.fr=Math.max(gp.st.fr,R.fc)}
+ };
+ if(R.gl){for(const s of R.gl){if(s.g.hp<=0)continue;R.g=g=s.g;R.ai=s.ai;R.bot=gp=s.bot;solo.cfg=s.cfg;R.vt=s.vt;GP();s.vt=R.vt}R.g=g=R.gl[0].g;R.ai=R.gl[0].ai;R.bot=gp=R.gl[0].bot;solo.cfg=R.l5}else GP();
  if(chg)R.al={n:hs.filter(h=>!h.down).length,t:3};
- if(solo){if(g.hp<=0)soloEnd(true,'Level '+solo.lv+'-'+solo.st+' cleared!');else if(solo.lives<=0)soloEnd(false,'The ghost got you!');else snap();return}
+ if(solo){if(R.gl?R.gl.every(s=>s.g.hp<=0):g.hp<=0)soloEnd(true,solo.lv==5?'Final level cleared!':'Level '+solo.lv+'-'+solo.st+' cleared!');else if(solo.lives<=0)soloEnd(false,'The ghost got you!');else snap();return}
  if(g.hp<=0)end('The hunters win!','h');
  else if(hs.length&&hs.every(h=>h.down))end('The ghost wins!','g');
  else if(R.time<=0)end('Time’s up: it’s a draw!','d'); // only the ghost dying or every hunter fainting gives a winner
@@ -455,7 +470,7 @@ wss.on('connection',ws=>{
   else if(p&&m.t=='leave'&&p.sg)soloExit(p)
   else if(p&&m.t=='leave'){if(p.sp&&p.away){p.sp=false;lobby()}else leave(p)}
   else if(p&&m.t=='back'&&ph=='awards'&&!p.away){p.away=true;if([...P.values()].every(q=>q.away))toLobby('');else lobby()}
-  else if(p&&m.t=='solo'&&Number.isInteger(+m.lv)&&m.lv>=1&&m.lv<=4&&((p.sg&&p.sg.s.ph=='over')||(!p.sg&&!p.away&&ph=='lobby')))beginSolo(p,+m.lv,Math.max(1,Math.min(4,+m.st|0||1)))
+  else if(p&&m.t=='solo'&&Number.isInteger(+m.lv)&&m.lv>=1&&m.lv<=5&&((p.sg&&p.sg.s.ph=='over')||(!p.sg&&!p.away&&ph=='lobby')))beginSolo(p,+m.lv,+m.lv==5?1:Math.max(1,Math.min(4,+m.st|0||1)))
   else if(p&&m.t=='start'&&ph=='lobby'&&p.id==hostId())startMatch()});
  ws.on('close',()=>{if(!p)return;if(p.sg){SG.delete(p.id);p.sg=null;P.delete(p.id);return}P.delete(p.id);
   if(!P.size){solo=null;gm='r';rn=5;bo=5;glt=false;ghv=true;chat=[];chatOn=true;if(ph!='lobby'){ph='lobby';R=null;msg=''}return} // everyone left: the next group starts fresh in Mode 1

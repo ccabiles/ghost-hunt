@@ -302,8 +302,33 @@ function buildMap(rows,seed,ob,ru,rm){
   if(f(-1,0))E(x*T,y*T,3,T);if(f(1,0))E(x*T+T-3,y*T,3,T)}
  const vg=bc.createRadialGradient(PW/2,PH/2,PH*.35,PW/2,PH/2,PW*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.5)');bc.fillStyle=vg;bc.fillRect(0,0,PW,PH)}
 let hcDrag=0,soI=0,lobSel=null; // lobSel: null = choose Single Player / Multiplayer, 's' = single player, 'm' = multiplayer
-const SOLO_NAMES=['','First Haunting','Restless Spirit','Angry Spirit','Wrath of the Manor'],soloGet=()=>{try{return JSON.parse(localStorage.getItem('gh_solo')||'{}')}catch(e){return{}}},soloSaveP=(lv,sg,n)=>{try{const d=soloGet(),k='p'+lv+'_'+sg;d[k]=Math.max(d[k]|0,n);localStorage.setItem('gh_solo',JSON.stringify(d))}catch(e){}},soloSave=(lv,sg,st)=>{try{const d=soloGet(),k='g'+lv+'_'+sg;d[k]=Math.max(d[k]|0,st);localStorage.setItem('gh_solo',JSON.stringify(d))}catch(e){}};
+const SOLO_NAMES=['','First Haunting','Restless Spirit','Angry Spirit','Wrath of the Manor','The Final Haunting'],soloGet=()=>{try{return JSON.parse(localStorage.getItem('gh_solo')||'{}')}catch(e){return{}}},soloSaveP=(lv,sg,n)=>{try{const d=soloGet(),k='p'+lv+'_'+sg;d[k]=Math.max(d[k]|0,n);localStorage.setItem('gh_solo',JSON.stringify(d))}catch(e){}},soloSave=(lv,sg,st)=>{try{const d=soloGet(),k='g'+lv+'_'+sg;d[k]=Math.max(d[k]|0,st);localStorage.setItem('gh_solo',JSON.stringify(d))}catch(e){}};
+// ---- final level victory: full-screen "You win" picture + a synthesised fanfare; any click/tap goes back to the menu ----
+let winMus=null,winDone=false;
+function stopWin(){if(winMus){try{winMus.out.gain.setTargetAtTime(0,MUS.ctx.currentTime,.15)}catch(e){}const w=winMus;winMus=null;setTimeout(()=>{try{w.nodes.forEach(n=>{try{n.stop()}catch(e){}});w.out.disconnect()}catch(e){}},700)}}
+function winFanfare(){
+ if(MUS.muted)return;musInit();const c=MUS.ctx;if(!c)return;if(c.resume)c.resume();stopWin();
+ const out=c.createGain();out.gain.value=.4;out.connect(MUS.sfx);const nodes=[];winMus={out,nodes};
+ const t0=c.currentTime+.2,B=60/132,hz=m=>440*Math.pow(2,(m-69)/12),nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ const tone=(m,t,d,type,v,lp,att)=>{const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type=type;o.frequency.value=hz(m);f.type='lowpass';f.frequency.value=lp;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(att||.03));g.gain.setValueAtTime(v,t+Math.max(att||.03,d-.12));g.gain.linearRampToValueAtTime(0,t+d);o.connect(f);f.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05);nodes.push(o)};
+ const noise=(t,d,v,hp,lp)=>{const s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();s.buffer=nb;f.type=lp?'lowpass':'highpass';f.frequency.value=lp||hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+d+.05);nodes.push(s)};
+ const timp=(t,v)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(52,t+.25);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g);g.connect(out);o.start(t);o.stop(t+.75);nodes.push(o);noise(t,.08,v*.5,0,900)};
+ // 8-bar heroic loop in D major: D A Bm F#m G D G A (root midi, third/fifth offsets by chord quality)
+ const ch=[[50,0],[57,0],[59,1],[54,1],[55,0],[50,0],[55,0],[57,0]],mel=[[[74,1.5],[74,.5],[78,1],[81,1]],[[81,1.5],[79,.5],[78,1],[76,1]],[[74,1],[78,1],[83,2]],[[81,1.5],[78,.5],[85,2]],[[83,1.5],[81,.5],[79,1],[83,1]],[[81,1.5],[78,.5],[81,1],[86,1]],[[83,1],[79,1],[83,1],[86,1]],[[88,2],[85,1],[81,1]]];
+ noise(t0,2.4,.5,2500);timp(t0,.9);
+ for(let pass=0;pass<2;pass++)for(let bar=0;bar<8;bar++){const t=t0+(pass*8+bar)*4*B,[r,min]=ch[bar],cr=r+12;
+  for(const iv of[0,min?3:4,7])tone(cr+iv,t,4*B,'sawtooth',.07,1800,.04);tone(r-12,t,4*B*.97,'sawtooth',.16,500,.02);tone(r,t,4*B,'square',.05,700,.02);
+  for(let b=0;b<4;b++){const tb=t+b*B;timp(tb,b%2?.35:.7);if(pass||bar){if(b%2)noise(tb,.18,.35,1800);noise(tb+B/2,.05,.12,6000)}for(let k=0;k<2;k++)tone(cr+24+[0,min?3:4,7,12][(b*2+k)%4],tb+k*B/2,B/2,'triangle',.05,6000,.005)}
+  let tm=t;for(const[m,d]of mel[bar]){tone(m,tm,d*B*.95,'sawtooth',.11,3200,.02);tone(m+12,tm,d*B*.95,'triangle',.05,6000,.02);tm+=d*B}
+  if(bar==0&&pass)noise(t,2,.4,2500)}
+ const tf=t0+16*4*B;noise(tf,3.2,.55,2000);timp(tf,1);timp(tf+B*.5,.8);
+ for(const iv of[0,4,7,12])tone(62+iv,tf,4.5,'sawtooth',.08,2400,.03);tone(38,tf,4.5,'sawtooth',.2,500,.02);tone(86,tf,4.5,'sawtooth',.1,3500,.03);tone(74,tf,4.5,'triangle',.08,6000,.03);
+ for(let k=0;k<10;k++)tone(86+[0,4,7,12,16][k%5],tf+.4+k*.1,.9,'triangle',.05,7000,.005);
+ out.gain.setValueAtTime(.4,tf+4.2);out.gain.linearRampToValueAtTime(0,tf+5.2)}
+function showWin(){if($('winimg')||winDone)return;const d=document.createElement('div');d.id='winimg';d.style.cssText='position:fixed;inset:0;z-index:9999;background:#05030f;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity 1.2s';d.innerHTML='<img src="/images/you-win.webp?v=1" alt="You win! The ghost has been captured! Main menu" style="max-width:100%;max-height:100%;object-fit:contain">';document.body.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.opacity=1}));d.onclick=()=>{winDone=true;hideWin();ws.send('{"t":"leave"}')};musStop();winFanfare()}
+function hideWin(){const d=$('winimg');if(d)d.remove();stopWin()}
 function menu(){
+ if(!(ph=='over'&&soI&&soI[0]==5&&soI[2]==1)){hideWin();winDone=false}
  if(hcDrag){hcDrag=2;return}
  const M=$('menu'),m=$('mc');
  if(!live){M.style.display='flex';m.innerHTML='<p>This page needs the game server to work. Open the link to your running game (the address that ends in onrender.com), or run <code>node server.js</code> and visit http://localhost:3000. It can’t run as a plain file or inside a preview.</p>';return}
@@ -315,7 +340,7 @@ function menu(){
   $('jn').onclick=join;$('nm').onkeydown=e=>{if(e.key=='Enter')join()};return}
  const mine=(scores.find(p=>p[0]==me)||[])[2]=='g'?'g':'h',score=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`Ghost ${ms[0]} – ${ms[1]} Hunters (first to ${ms[2]} rounds)`;
  if(ph=='over'&&soI){
-  const [lv,lives,res,stars,sg]=soI;if(res==1)soloSave(lv,sg,stars);const nxt=sg<4?[lv,sg+1]:lv<4?[lv+1,1]:null;const star=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+  const [lv,lives,res,stars,sg]=soI;if(res==1)soloSave(lv,sg,stars);if(lv==5&&res==1)showWin();const nxt=lv>=5?null:sg<4?[lv,sg+1]:[lv+1,1];const star=n=>'★'.repeat(n)+'☆'.repeat(3-n);
   m.innerHTML=`<h1>${esc(msg)}</h1><p><b>Level ${lv}-${sg}: ${SOLO_NAMES[lv]}</b></p>${res==1?`<p style="font-size:32px;color:#ffd25a;margin:6px">${star(stars)}</p><p>Lives left: ${'♥'.repeat(lives)}${'♡'.repeat(3-lives)}</p>`:''}<div class="row">${res==1&&nxt?`<button id="sn">Next stage (${nxt[0]}-${nxt[1]})</button>`:''}${res==1&&!nxt?'<p>You cleared every level!</p>':''}<button id="sr">${res==1?'Play again':'Try again'}</button><button id="sm">Menu</button></div>`;
   if($('sn'))$('sn').onclick=()=>ws.send(JSON.stringify({t:'solo',lv:nxt[0],st:nxt[1]}));$('sr').onclick=()=>ws.send(JSON.stringify({t:'solo',lv,st:sg}));$('sm').onclick=()=>ws.send('{"t":"leave"}');return}
  if(ph=='over'){
@@ -328,7 +353,7 @@ function menu(){
   if($('back'))$('back').onclick=()=>ws.send('{"t":"back"}');
   return}
  const list=scores.map(p=>`<li>${p[0]==host?'👑 ':''}${esc(p[1])}${p[0]==me?' (you)':''}${p[0]==host?'<span class="chip hostc">host</span>':''}${gm=='r'?'':`<span class="chip">${p[2]=='g'?'wants to be the ghost':'hunter'}</span>`}</li>`).join('');
- const soD=soloGet(),soUn=(lv,sg)=>{const i=(lv-1)*4+sg;if(i==1)return true;const pl=sg>1?lv:lv-1,ps=sg>1?sg-1:4;return(soD['g'+pl+'_'+ps]|0)>0},soloPanel=`<div class="skins solo"><b>Choose a stage</b>${[1,2,3,4].map(lv=>`<div class="lvrow"><small>Level ${lv}: ${SOLO_NAMES[lv]}</small><div class="srow">${[1,2,3,4].map(sg=>{const st=soD['g'+lv+'_'+sg]|0,un=soUn(lv,sg);return`<button class="sk lvb" data-so="${lv}" data-st="${sg}"${un?'':' disabled'}><span style="font-size:20px">${un?lv+'-'+sg:'🔒'}</span><span style="color:#ffd25a">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span></button>`}).join('')}</div></div>`).join('')}</div>`;
+ const soD=soloGet(),soUn=(lv,sg)=>{const i=(lv-1)*4+sg;if(i==1)return true;const pl=sg>1?lv:lv-1,ps=sg>1?sg-1:4;return(soD['g'+pl+'_'+ps]|0)>0},soloPanel=`<div class="skins solo"><b>Choose a stage</b>${[1,2,3,4,5].map(lv=>`<div class="lvrow"><small>Level ${lv}: ${SOLO_NAMES[lv]}</small><div class="srow">${(lv==5?[1]:[1,2,3,4]).map(sg=>{const st=soD['g'+lv+'_'+sg]|0,un=soUn(lv,sg);return`<button class="sk lvb" data-so="${lv}" data-st="${sg}"${un?'':' disabled'}><span style="font-size:20px">${un?lv+'-'+sg:'🔒'}</span><span style="color:#ffd25a">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span></button>`}).join('')}</div></div>`).join('')}</div>`;
  const roleBtns=`<div class="row"><button id="rg" class="${mine=='g'?'sel':''}">I’ll be the ghost</button><button id="rh" class="${mine=='h'?'sel':''}">I’ll be a hunter</button></div><p>Players who choose ghost take turns haunting, and everyone else hunts. If nobody picks ghost, everyone takes a turn.</p>`;
  const modeCards=`<div class="modes"><b class="mh">Game mode</b><div class="mrow">${[['r','🎲','Mode 1','Random turns','Everyone takes a turn as the ghost, picked at random'],['c','🎯','Mode 2','Choose your role','Each player picks ghost or hunter']].map(([k,i,n,t,d])=>`<${host==me?'button':'div'} class="mc${gm==k?' sel':''}" data-gm="${k}"><span class="mi">${i}</span><span><b>${n}: ${t}</b><br><small>${d}</small></span></${host==me?'button':'div'}>`).join('')}</div>${host==me?'':'<small class="mn">The host picks the mode.</small>'}</div>`;
  skinPick=`<div class="skins"><b>Your ghost</b><div class="hpk"><div class="har"><button class="arw" data-gk="-1" aria-label="Previous ghost">◀︎</button></div><canvas id="gpv" width="132" height="132"></canvas><div class="har"><button class="arw" data-gk="1" aria-label="Next ghost">▶︎</button></div></div><div class="gnm">${SK[mySk][0]}</div></div>`;
@@ -362,7 +387,7 @@ function menu(){
  if($('go'))$('go').onclick=()=>ws.send('{"t":"start"}')}
 function join(){if(ws.readyState==1)ws.send(JSON.stringify({t:'join',name:$('nm').value.trim()||'Player',sk:mySk,hs:myHs,hh:myHh,hd:myHd,hc:myHc}))}
 ws.onmessage=e=>{const m=JSON.parse(e.data);
- if(m.t=='m'){WN=m.wn;STRP=m.st;for(const k in D)delete D[k];DG.vis=0;buildMap(m.g,m.sd,m.ob,m.ru,m.rm)}
+ if(m.t=='m'){WN=m.wn;STRP=m.st;for(const k in D)delete D[k];DG.vis=0;for(const k in XG)delete XG[k];buildMap(m.g,m.sd,m.ob,m.ru,m.rm)}
  else if(m.t=='l'){reviveSnd(false);if(m.ph=='over'&&ph!='over'&&m.rk=='g')sfx('ck'+(1+Math.random()*4|0),.9);else if(m.ph=='over'&&ph!='over'&&m.rk=='h')sfx('angel',.85); // ghost won: one of four cackles; hunters killed the ghost: angelic choir
   me=m.me;host=m.host;ph=m.ph;msg=m.msg;scores=m.ps;ms=m.ms;fin=m.fin;document.body.classList.remove('gh');lastM=m.last;ovEnd=m.ov?Date.now()+m.ov:0;geEnd=m.ge?Date.now()+m.ge:0;isSp=m.sp||0;chOn=m.co==null?1:m.co|0;GLT=m.glt|0;GHV=m.ghv==null?1:m.ghv|0;sph=m.sph||'lobby';bo=m.bo;rn=m.rn||5;rd=m.rd||[0,5];md=m.md||'r';gm=m.gm||'r';if(m.ph=='lobby'&&soI&&!m.so)lobSel='s';soI=m.so||0;mp=m.mp;aw=m.aw;if(ph!='awards')awT=0;if(ph=='play'&&me)musStart();else musStop();m.ps.forEach(p=>names[p[0]]=p[1]);menu()}
  else if(m.t=='ch'){CH=m.h||[];chRender()}
@@ -377,7 +402,8 @@ ws.onmessage=e=>{const m=JSON.parse(e.data);
    if(d.bat!=null&&!d.down&&!h[5]){const ns=h[8]||0;if(h[7]>d.bat+.5||(ns>0&&!(d.sup>0))||(d.bat>20&&h[7]<=20))d.bt=Date.now()}
    if(h[9]&&!d.dz)d.bt=Date.now();d.dz=h[9]||0;
    d.down=h[5];d.rev=h[6];d.bat=h[7];d.sup=h[8]||0;d.id=h[0];d.av=h[10]|0}
-  if(m.g){if(!DG.vis){DG.x=m.g[0];DG.y=m.g[1]}DG.tx=m.g[0];DG.ty=m.g[1];DG.vis=1}else DG.vis=0}};
+  if(m.g){if(!DG.vis){DG.x=m.g[0];DG.y=m.g[1]}DG.tx=m.g[0];DG.ty=m.g[1];DG.vis=1}else DG.vis=0;
+  for(const id in XG)XG[id].vis=0;if(m.xg)for(const a of m.xg){const o=XG[a[0]]||(XG[a[0]]={x:a[1],y:a[2],dir:{d:'f',fl:0},fx:{hpFade:0,hpDisp:100}});if(!o.vis&&!o.seen){o.x=a[1];o.y=a[2]}o.seen=1;o.tx=a[1];o.ty=a[2];o.sk=a[3];o.gl=a[4];o.st=a[5];o.ds=a[6];o.gs=a[7];o.hp=a[8];o.mx=a[9];o.vis=1}}};
 // ---- waiting-room chat: a side panel on wide screens, a button + sheet on phones ----
 const chWide=()=>matchMedia('(min-width:900px) and (hover:hover)').matches;
 function chBadge(){const n=$('chn');n.textContent=chUn>9?'9+':chUn;n.style.display=chUn?'block':'none'}
@@ -565,11 +591,11 @@ function hunterSprite(h){const cv=hunterSheet(h.id,h.av);if(!cv)return false;con
  const k=44/128,col=h.down?13:m.sp>14?m.ph|0:12,axc=h.down?66:64,ayc=h.down?84:70;
  ctx.save();ctx.translate(h.x,h.y);if(fl&&(row>1||h.down))ctx.scale(-1,1);ctx.drawImage(cv,col*128,(h.down?0:row)*128,128,128,-axc*k,-ayc*k,128*k,128*k);ctx.restore();return true}
 setInterval(()=>{const c=document.getElementById('hpv');if(!c||!me)return;const row=(scores.find(p=>p[0]==me)||[]),cv=hunterSheet(me,(myHd*6+myHs)*8+myHh+(myHc+1)*144,true),g=c.getContext('2d');g.clearRect(0,0,132,132);if(!cv){g.fillStyle='#fff';g.font='11px sans-serif';g.textAlign='center';g.fillText(HSI.complete?(HSI.naturalWidth?'sheet '+HSI.naturalWidth+'x'+HSI.naturalHeight+' (need 1792x1920)':'sheet failed to load'):'loading…',48,40);g.fillText(HMI.complete&&!HMI.naturalWidth?'mask failed to load':'',48,56);return}const t=Date.now()/1000,view=(t/2.4|0)%3,r=[0,3,2][view],col=(t*12|0)%12;g.drawImage(cv,col*128,r*128,128,128,-6,-3,144,144)},80);
-const GDIR={d:'f',fl:0};
+let hudHp=100;const GDIR={d:'f',fl:0},XG={},PFX={hpFade:0,hpDisp:100};
 setInterval(()=>{const c=document.getElementById('gpv');if(!c)return;const im=SKI[mySk],g=c.getContext('2d');g.clearRect(0,0,132,132);if(!im||!im.complete||!im.naturalWidth)return;const t=Date.now()/1000,view=(t/2.4|0)%3,col=(t*15|0)%12;g.drawImage(im,col*128,[0,2,1][view]*128,128,128,2,0,128,128)},66);
-function ghostSprite(x,y){const im=SKI[S&&S.sk>=0&&S.sk<4?S.sk:0];if(!im||!im.complete||!im.naturalWidth){ghostShape(x,y);return}
- const t=Date.now()/1000,col=S&&S.st?12+(t*8|0)%4:S&&S.ds?16:(t*15|0)%12,row=GDIR.d=='f'?0:GDIR.d=='b'?1:2,k=52/128;
- ctx.save();ctx.translate(x,y);if(row==2&&GDIR.fl)ctx.scale(-1,1);ctx.drawImage(im,col*128,row*128,128,128,-64*k,-60*k,128*k,128*k);ctx.restore()}
+function ghostSprite(x,y,G){const im=SKI[G.sk>=0&&G.sk<4?G.sk:0];if(!im||!im.complete||!im.naturalWidth){ghostShape(x,y);return}
+ const t=Date.now()/1000,col=G.st?12+(t*8|0)%4:G.ds?16:(t*15|0)%12,row=G.dir.d=='f'?0:G.dir.d=='b'?1:2,k=52/128;
+ ctx.save();ctx.translate(x,y);if(row==2&&G.dir.fl)ctx.scale(-1,1);ctx.drawImage(im,col*128,row*128,128,128,-64*k,-60*k,128*k,128*k);ctx.restore()}
 function ghostShape(x,y){ctx.fillStyle='#ffd25a';ctx.beginPath();ctx.arc(x,y-3,11,Math.PI,0);ctx.lineTo(x+11,y+11);
  for(let i=0;i<3;i++){ctx.lineTo(x+11-i*7.33-3.67,y+6);ctx.lineTo(x+11-(i+1)*7.33,y+11)}
  ctx.closePath();ctx.fill();ctx.fillStyle='#221c3a';ctx.fillRect(x-5,y-6,3,5);ctx.fillRect(x+2,y-6,3,5)}
@@ -580,7 +606,7 @@ saRead();addEventListener('resize',()=>{saRead();setTimeout(saRead,300)});addEve
 const inP=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if(((yi>y)!=(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 const PKT=new Map(); // when each pickup was first seen: drives its zoom-and-spin spawn
 const pkA=p=>{const k=p.x+'|'+p.y;let t=PKT.get(k);if(!t){t=Date.now();PKT.set(k,t)}const a=(Date.now()-t)/1000,u=Math.min(1,a/.9),e=1-Math.pow(1-u,3);return{u,k:Math.max(0,1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2)),ang:(1-e)*Math.PI*6,ph:(p.x*.013+p.y*.007)}};
-const SMK=[];let smkAcc=0,hpDisp=100,hpFade=0;
+const SMK=[];let smkAcc=0;
 const gT=()=>{const x=Math.max(0,Math.ceil((geEnd-Date.now())/1000));return (x/60|0)+':'+String(x%60).padStart(2,'0')};
 setInterval(()=>{const g=$('gec');if(g&&geEnd)g.textContent=gT()},300);
 setInterval(()=>{const e=$('ovc');if(e&&ovEnd)e.textContent=Math.max(0,Math.ceil((ovEnd-Date.now())/1000))},200);
@@ -616,6 +642,13 @@ function partArt(c,i,on){const P=on?['#1b3f73','#2b6fc2','#8fd0ff','#e6f6ff']:['
  else if(i==1){c.fillStyle=md;c.fillRect(-10,-6,20,12);c.fillStyle=lt;c.fillRect(-10,-6,20,2);c.fillStyle=dk;c.fillRect(-10,-3.5,2,7);c.fillRect(8,-3.5,2,7);for(const x of[-5,-1,3]){c.fillRect(x,-6,1.4,12)}c.fillStyle=pl;c.fillRect(-6,-1,1,2)}
  else{c.fillStyle=dk;c.fillRect(-10,-3.5,2,7);c.fillStyle=md;c.fillRect(-8,-5,6,10);c.fillStyle=lt;c.fillRect(-8,-5,6,2);c.fillStyle=dk;c.beginPath();c.moveTo(-2,-5);c.lineTo(7,-9);c.lineTo(7,9);c.lineTo(-2,5);c.closePath();c.fill();c.strokeStyle=lt;c.lineWidth=1;c.stroke();c.fillStyle=pl;c.beginPath();c.ellipse(7,0,2,8,0,0,7);c.fill();c.strokeStyle=lt;c.stroke()}}
 function partsHud(x,y){const mk=S.so[7]|0;ctx.save();for(let i=0;i<3;i++){const on=mk>>i&1;ctx.save();ctx.translate(x+i*20+10,y);ctx.globalAlpha=on?1:.3;partArt(ctx,i,on);ctx.restore()}ctx.restore()} // single player: which of the 3 blue flashlight parts have been found (grey = not yet); found parts show as pieces of one flashlight
+function drawGhostFx(G,dt,gfa){
+ if(G.vis&&gfa>0){ctx.save();const sf=!!G.gs&&S.ph=='play';ctx.globalAlpha=gfa*(sf&&Math.sin(Date.now()/45)>0?.3:1);const gl=ctx.createRadialGradient(G.x,G.y,2,G.x,G.y,30);gl.addColorStop(0,sf?'rgba(150,215,255,.6)':'rgba(255,210,90,.45)');gl.addColorStop(1,sf?'rgba(150,215,255,0)':'rgba(255,210,90,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(G.x,G.y,30,0,7);ctx.fill();ghostSprite(G.x,G.y,G);ctx.restore()}
+ if(G.gl&&G.vis){smkAcc+=dt*55;while(smkAcc>=1){smkAcc--;SMK.push({x:G.x+(Math.random()-.5)*14,y:G.y+(Math.random()-.3)*12,vx:(Math.random()-.5)*26,vy:-(24+Math.random()*34),l:0,L:.8+Math.random()*.8,r:6+Math.random()*5,w:Math.random()*6})}}
+ {const F=G.fx,tgt=Math.max(0,Math.ceil(G.hp/G.mx*100));if(G.gl&&G.vis)F.hpFade=1.1;else F.hpFade=Math.max(0,F.hpFade-dt);
+  if(!G.gl&&!F.hpFade)F.hpDisp=tgt;else F.hpDisp+=(tgt-F.hpDisp)*Math.min(1,dt*9);
+  if(F.hpFade>0&&G.vis){const v=Math.max(0,Math.round(F.hpDisp)),f=Math.min(1,F.hpFade/.5),fs=Math.min(34,Math.max(15,13/sc)),x=G.x,y=G.y-26/sc*.9-fs*.2,col=v>50?'#7cf2a0':v>25?'#ffd25a':'#ff6b6b';
+   ctx.save();ctx.globalAlpha=f;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${fs}px Georgia`;ctx.lineWidth=fs*.16;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.lineJoin='round';const txt=`${v}`;ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y);ctx.restore()}}}
 function draw(dt){
  const d=devicePixelRatio||1,top=TOUCH?0:68,vw=innerWidth,vh=innerHeight;
  if(cv.width!=vw*d||cv.height!=vh*d){cv.width=vw*d;cv.height=vh*d}
@@ -623,6 +656,7 @@ function draw(dt){
  if(!S||!base)return;
  const k=Math.min(1,dt*18);
  for(const id in D){const e=D[id];e.x+=(e.tx-e.x)*k;e.y+=(e.ty-e.y)*k}
+ for(const id in XG){const o=XG[id];if(!o.vis)continue;const ox2=o.x,oy2=o.y;o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k;const mx2=o.x-ox2,my2=o.y-oy2;if(Math.hypot(mx2,my2)>.25){const ay=Math.abs(my2),ax=Math.abs(mx2);if(o.dir.d=='s'){if(ay>ax*1.3)o.dir.d=my2>0?'f':'b'}else if(ax>ay*1.3)o.dir.d='s';else o.dir.d=my2>0?'f':'b';if(ax>.12)o.dir.fl=mx2<0?1:0}}
  {const ox_=DG.x,oy_=DG.y;DG.x+=(DG.tx-DG.x)*k;DG.y+=(DG.ty-DG.y)*k;const mx_=DG.x-ox_,my_=DG.y-oy_;if(Math.hypot(mx_,my_)>.25){const ay=Math.abs(my_),ax=Math.abs(mx_);if(GDIR.d=='s'){if(ay>ax*1.3)GDIR.d=my_>0?'f':'b'}else if(ax>ay*1.3)GDIR.d='s';else GDIR.d=my_>0?'f':'b';if(ax>.12)GDIR.fl=mx_<0?1:0}}
  const aw=vw-SA[1]-SA[3];sc=Math.min(aw/PW,(vh-top-SA[2])/PH);ox=SA[3]+(aw-PW*sc)/2;oy=top+(vh-top-SA[2]-PH*sc)/2;
  // start of round: the camera glides in on the ghost while the banner announces it, then glides back out once it has faded away
@@ -706,15 +740,10 @@ function draw(dt){
   ctx.beginPath();ctx.arc(bx+10,by+17,3.6,0,7);ctx.fill();ctx.beginPath();ctx.arc(bx+16,by+24,2.2,0,7);ctx.fill();
   ctx.fillStyle='#3a3552';ctx.textAlign='center';ctx.fillText(txt,bx,by+4);ctx.textAlign='left';ctx.restore()}
  const gfa=(S.role!='ghost'&&S.ph=='play'&&el<7)?(el<5.8?1:Math.max(0,(7-el)/1.2)):1; // hunters watch the ghost fade away over the last 1.2s of its reveal
- if(DG.vis&&gfa>0){ctx.save();const sf=!!S.gs&&S.ph=='play';ctx.globalAlpha=gfa*(sf&&Math.sin(Date.now()/45)>0?.3:1);const gl=ctx.createRadialGradient(DG.x,DG.y,2,DG.x,DG.y,30);gl.addColorStop(0,sf?'rgba(150,215,255,.6)':'rgba(255,210,90,.45)');gl.addColorStop(1,sf?'rgba(150,215,255,0)':'rgba(255,210,90,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(DG.x,DG.y,30,0,7);ctx.fill();ghostSprite(DG.x,DG.y);ctx.restore()}
+ const PG={x:DG.x,y:DG.y,vis:DG.vis,sk:S.sk,gl:S.gl,st:S.st,ds:S.ds,gs:S.gs,hp:S.ghp!=null?S.ghp:S.hp,mx:S.ghp!=null?S.gmx:S.mx,fx:PFX,dir:GDIR};
+ drawGhostFx(PG,dt,gfa);for(const id in XG){const o=XG[id];o.fx.hpFade=o.vis?o.fx.hpFade:Math.max(0,o.fx.hpFade-dt);drawGhostFx(o,dt,gfa)}
  // smoke puffs rise off the ghost while a flashlight beam is burning it
- if(S.gl&&DG.vis){smkAcc+=dt*55;while(smkAcc>=1){smkAcc--;SMK.push({x:DG.x+(Math.random()-.5)*14,y:DG.y+(Math.random()-.3)*12,vx:(Math.random()-.5)*26,vy:-(24+Math.random()*34),l:0,L:.8+Math.random()*.8,r:6+Math.random()*5,w:Math.random()*6})}}
  for(let i=SMK.length-1;i>=0;i--){const p=SMK[i];p.l+=dt;if(p.l>=p.L){SMK.splice(i,1);continue}const k=p.l/p.L;p.x+=(p.vx+Math.sin(p.l*5+p.w)*10)*dt;p.y+=p.vy*dt;const r=p.r*(1+k*2.6),al=.8*Math.pow(1-k,1.2);const sg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);sg.addColorStop(0,`rgba(205,200,220,${al})`);sg.addColorStop(1,'rgba(150,145,170,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill()}
- // ghost energy as a counting-down number over the ghost, only while a beam is on it (and a moment after)
- {const tgt=Math.max(0,Math.ceil(S.hp/S.mx*100));if(S.gl&&DG.vis)hpFade=1.1;else hpFade=Math.max(0,hpFade-dt);
-  if(!S.gl&&!hpFade)hpDisp=tgt;else hpDisp+= (tgt-hpDisp)*Math.min(1,dt*9);
-  if(hpFade>0&&DG.vis){const v=Math.max(0,Math.round(hpDisp)),f=Math.min(1,hpFade/.5),fs=Math.min(34,Math.max(15,13/sc)),x=DG.x,y=DG.y-26/sc*.9-fs*.2,col=v>50?'#7cf2a0':v>25?'#ffd25a':'#ff6b6b';
-   ctx.save();ctx.globalAlpha=f;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${fs}px Georgia`;ctx.lineWidth=fs*.16;ctx.strokeStyle='rgba(8,6,16,.9)';ctx.lineJoin='round';const txt=`${v}`;ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y);ctx.restore()}}
  if(S.ph=='play'&&el>=2&&el<7){const a=Math.max(0,Math.min(1,el-2,7-el));ctx.globalAlpha=a;ctx.font='bold 13px Georgia';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='#ece9fa';
   for(const h of hs){const n=names[h.id]||'';ctx.strokeText(n,h.x,h.y+27);ctx.fillText(n,h.x,h.y+27)}
   if(DG.vis&&gfa>0&&names[S.gid]){ctx.save();ctx.globalAlpha=gfa;ctx.strokeText(names[S.gid],DG.x,DG.y+28);ctx.fillText(names[S.gid],DG.x,DG.y+28);ctx.restore()}
@@ -753,7 +782,7 @@ function draw(dt){
   rows.forEach((r,ri)=>{let tw=r.reduce((a,c2)=>a+c2.w+6,-6),x=(vw-tw)/2;const y=70+ri*22;
    for(const ch of r){ctx.fillStyle='rgba(27,24,50,.82)';ctx.strokeStyle=ch.p[0]==me?'#ffd25a':'#3a3560';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,ch.w,19,9);ctx.fill();ctx.stroke();ctx.fillStyle='#ece9fa';ctx.fillText(ch.t,x+8,y+14);x+=ch.w+6}})}
  { // ghost health as a number (100 = full, 0 = defeated), shown to every player: between the logo and the right edge on laptops, in the right margin on phones
-  const hv2=Math.max(0,Math.round(hpDisp)),hc=hv2>50?'#7cf2a0':hv2>25?'#ffd25a':'#ff6b6b';
+  hudHp+=(Math.max(0,Math.ceil(S.hp/S.mx*100))-hudHp)*Math.min(1,dt*9);const hv2=Math.max(0,Math.round(hudHp)),hc=hv2>50?'#7cf2a0':hv2>25?'#ffd25a':'#ff6b6b';
   let cx,ty0,tf,nf;if(SIDE){cx=vw-SA[1]-48;ty0=SA[0]+14;tf=11;nf=30}else{const lr=TOUCH?vw/2:Math.max(vw/2,$('hudlogo').getBoundingClientRect().right);cx=(lr+vw)/2;ty0=22;tf=15;nf=44}
   ctx.save();ctx.textAlign='center';ctx.lineJoin='round';ctx.font=`${tf}px Georgia`;ctx.fillStyle='#ece9fa';ctx.fillText('Ghost Health',cx,ty0);
   ctx.font=`bold ${nf}px Arial,Helvetica,sans-serif`;ctx.lineWidth=5;ctx.strokeStyle='rgba(8,6,16,.85)';const ny=ty0+nf*.95+2;ctx.strokeText(hv2,cx,ny);ctx.fillStyle=hc;ctx.fillText(hv2,cx,ny);ctx.restore()}
