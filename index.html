@@ -116,7 +116,7 @@ const CONTROLS=TOUCH?CT:CK;
 let edges=null,grid=null,W=0,H=0,PW=0,PH=0,base=null,sc=1,ox=0,oy=0;
 const fog=document.createElement('canvas'),fc=fog.getContext('2d');
 // single player: the mansion starts pitch black; the flashlight (and a small glow around the hunter) paints what it has seen onto `exc`, which stays revealed for the rest of the stage
-const exc=document.createElement('canvas'),ex=exc.getContext('2d',{willReadFrequently:true}),rv=document.createElement('canvas'),rc=rv.getContext('2d'),ev=document.createElement('canvas'),evc=ev.getContext('2d');let FR=0;const PKD=new Set();
+const exc=document.createElement('canvas'),ex=exc.getContext('2d',{willReadFrequently:true}),rv=document.createElement('canvas'),rc=rv.getContext('2d'),ev=document.createElement('canvas'),evc=ev.getContext('2d');let FR=0;const PKD=new Set(),PPD=new Set(),PSV={};
 let camA=null,BNY=0;let NAMES_ON=(()=>{try{return localStorage.getItem('ghNames')!='0'}catch(e){return true}})();
 const SK=[['Classic','ghost-gold.png?v=5'],['Phantom','ghost-blue.png?v=7'],['Demon','ghost-red.png?v=5'],['Toxic','ghost-green.png?v=5']],SKI=SK.map(x=>{const i=new Image();i.src='/images/'+x[1];return i});let mySk=(()=>{try{const v=+localStorage.getItem('gh_skin');return v>=0&&v<4?v|0:0}catch(e){return 0}})();
 const names={},D={},DG={x:0,y:0,tx:0,ty:0,vis:0},keys={},mouse={x:0,y:0,down:false};
@@ -219,7 +219,7 @@ let LIGHTS=[],SCONCES=[];
 function buildMap(rows,seed,ob,ru,rm){
  SCONCES=[];
  grid=rows.map(r=>[...r].map(Number));H=grid.length;W=grid[0].length;PW=W*T;PH=H*T;
- base=document.createElement('canvas');PKD.clear();base.width=fog.width=exc.width=rv.width=ev.width=PW;base.height=fog.height=exc.height=rv.height=ev.height=PH;const bc=base.getContext('2d'),R=rng(seed);
+ base=document.createElement('canvas');PKD.clear();PPD.clear();base.width=fog.width=exc.width=rv.width=ev.width=PW;base.height=fog.height=exc.height=rv.height=ev.height=PH;const bc=base.getContext('2d'),R=rng(seed);
  edges=document.createElement('canvas');edges.width=PW;edges.height=PH;const ec=edges.getContext('2d');
  const isW=(x,y)=>y>=0&&x>=0&&y<H&&x<W&&(grid[y][x]==1||grid[y][x]==2);
  const tt=Array.from({length:H},()=>Array(W).fill(''));for(const[x0,y0,w,h,th]of rm||[])for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)tt[y][x]=th;
@@ -302,7 +302,7 @@ function buildMap(rows,seed,ob,ru,rm){
   if(f(-1,0))E(x*T,y*T,3,T);if(f(1,0))E(x*T+T-3,y*T,3,T)}
  const vg=bc.createRadialGradient(PW/2,PH/2,PH*.35,PW/2,PH/2,PW*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.5)');bc.fillStyle=vg;bc.fillRect(0,0,PW,PH)}
 let hcDrag=0,soI=0,lobSel=null; // lobSel: null = choose Single Player / Multiplayer, 's' = single player, 'm' = multiplayer
-const SOLO_NAMES=['','First Haunting','Restless Spirit','Angry Spirit','Wrath of the Manor'],soloGet=()=>{try{return JSON.parse(localStorage.getItem('gh_solo')||'{}')}catch(e){return{}}},soloSave=(lv,sg,st)=>{try{const d=soloGet(),k='g'+lv+'_'+sg;d[k]=Math.max(d[k]|0,st);localStorage.setItem('gh_solo',JSON.stringify(d))}catch(e){}};
+const SOLO_NAMES=['','First Haunting','Restless Spirit','Angry Spirit','Wrath of the Manor'],soloGet=()=>{try{return JSON.parse(localStorage.getItem('gh_solo')||'{}')}catch(e){return{}}},soloSaveP=(lv,sg,n)=>{try{const d=soloGet(),k='p'+lv+'_'+sg;d[k]=Math.max(d[k]|0,n);localStorage.setItem('gh_solo',JSON.stringify(d))}catch(e){}},soloSave=(lv,sg,st)=>{try{const d=soloGet(),k='g'+lv+'_'+sg;d[k]=Math.max(d[k]|0,st);localStorage.setItem('gh_solo',JSON.stringify(d))}catch(e){}};
 function menu(){
  if(hcDrag){hcDrag=2;return}
  const M=$('menu'),m=$('mc');
@@ -345,7 +345,7 @@ function menu(){
   if(lobSel!='m'&&lobSel!='s'){
    m.innerHTML=`<h1>Ghost Hunt</h1>${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}<div class="modes"><div class="mrow"><button class="selc" data-sel="s"><span class="mi">🔦</span><span><b>Single Player</b><small>Hunt a computer ghost through 3 levels</small></span></button><button class="selc" data-sel="m"><span class="mi">👥</span><span><b>Multiplayer</b><small>Play with others in the waiting room</small></span></button></div></div>`}
   else if(lobSel=='s'){
-   m.innerHTML=`<h1>Single Player</h1>${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}<p>Hunt the ghost with your flashlight before time runs out. You have 3 lives.</p>${soloPanel}<div class="pickers">${hunPick}</div><p><button id="bk" class="bk">← Back</button></p>`}
+   m.innerHTML=`<h1>Single Player</h1>${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}<p>Hunt the ghost with your flashlight. There is no time limit, but you only have 3 lives.<br><small style="color:#ffd25a">★ cleared &nbsp;·&nbsp; ★ cleared with 2+ lives left &nbsp;·&nbsp; ★ found all 3 blue flashlight parts</small><br><small style="color:#4aa8ff">Optional: find the 3 hidden blue flashlight parts in each stage to unlock a super battery.</small></p>${soloPanel}<div class="pickers">${hunPick}</div><p><button id="bk" class="bk">← Back</button></p>`}
   else m.innerHTML=`<p><button id="bk" class="bk">← Back</button></p><h1>Waiting room</h1>${hostBar}${msg?`<p class="lnote"><b>${esc(msg)}</b></p>`:''}${lastM?`<p><b>Last match:</b> ${esc(lastM)}</p>`:''}<details ${help?'open':''}><summary>How to play</summary>${CONTROLS}</details>${modeCards}${roles}${(()=>{const hr=scores.find(p=>p[0]==host)||[],ok=gm=='r'||hr[9]==1;if(!ok)return gm=='c'?(me==host?'<p class="lnote">Choose ghost or hunter to pick your look.</p>':'<p class="lnote">Waiting for the host to choose a role…</p>'):'';return `<div class="pickers">${gm=='r'||mine=='g'?skinPick:''}${gm=='r'||mine=='h'?hunPick:''}</div>`})()}<ol>${list}</ol>${len}${gpan}`+
    (host==me?`<button id="go" ${scores.length<2||noG?'disabled':''}>Start the match</button>${scores.length<2?'<p>Needs at least 2 players: 1 ghost and 1 hunter.</p>':noG?'<p>Someone needs to choose “I’ll be the ghost” before the match can start.</p>':''}`:'<p>Waiting for the host to start…</p>')}
  const dt=m.querySelector('details');if(dt)dt.ontoggle=()=>{help=dt.open};
@@ -610,6 +610,7 @@ function drawMagic(){const tm=Date.now()/1000;
  for(const[x,y,t]of S.mb||[]){const p=1-t/.7;ctx.save();ctx.beginPath();visPoly(x,y,MCR).forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.clip();
   const gr=ctx.createRadialGradient(x,y,0,x,y,MCR);gr.addColorStop(0,`rgba(255,255,255,${.7*(1-p)})`);gr.addColorStop(.6,`rgba(190,130,255,${.55*(1-p)})`);gr.addColorStop(1,`rgba(150,90,255,${.3*(1-p)})`);ctx.fillStyle=gr;ctx.fillRect(x-MCR,y-MCR,2*MCR,2*MCR);
   ctx.strokeStyle=`rgba(235,215,255,${1-p})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,MCR*(.5+.5*p),0,7);ctx.stroke();ctx.restore()}}
+function partsHud(x,y){const n=S.so[5]|0;ctx.save();for(let i=0;i<3;i++){const on=i<n;ctx.save();ctx.translate(x+i*24+9,y);ctx.rotate(-.5);ctx.globalAlpha=on?1:.28;ctx.fillStyle=on?'#2b6fc2':'#8a8aa0';ctx.fillRect(-8,-3.5,11,7);ctx.fillStyle=on?'#8fd0ff':'#b4b4c8';ctx.fillRect(-8,-3.5,11,2);ctx.fillStyle=on?'#1b3f73':'#6a6a80';ctx.fillRect(3,-5,5,10);ctx.fillStyle=on?'#e6f6ff':'#c8c8d8';ctx.fillRect(8,-4,2,8);ctx.restore()}ctx.restore()} // single player: how many of the 3 blue flashlight parts have been found (grey = not yet)
 function draw(dt){
  const d=devicePixelRatio||1,top=TOUCH?0:68,vw=innerWidth,vh=innerHeight;
  if(cv.width!=vw*d||cv.height!=vh*d){cv.width=vw*d;cv.height=vh*d}
@@ -635,7 +636,9 @@ function draw(dt){
   evc.globalCompositeOperation='source-over';evc.clearRect(0,0,PW,PH);evc.drawImage(edges,0,0);evc.globalCompositeOperation='destination-in';evc.drawImage(exc,0,0);
   if(!(FR++%15))for(const L of LIGHTS){const d2=ex.getImageData(Math.max(0,L.x-6|0),Math.max(0,L.y-6|0),12,12).data;let s=0;for(let i=3;i<d2.length;i+=4)s+=d2[i];L.ex=s>1500}}
  if(S.so)for(const p of S.pk){const k=p.x+'|'+p.y;if(!PKD.has(k)&&ex.getImageData(Math.max(0,p.x-1|0),Math.max(0,p.y-1|0),2,2).data[3]>90)PKD.add(k)} // a battery is discovered once the flashlight or the hunter's glow has touched it
- let PK=S.pk;if(S.so){PK=S.pk.filter(p=>PKD.has(p.x+'|'+p.y));if(my&&my.bat!=null&&my.bat<=0&&S.pk.length){const n=S.pk.reduce((a,b)=>Math.hypot(b.x-my.x,b.y-my.y)<Math.hypot(a.x-my.x,a.y-my.y)?b:a);if(!PK.includes(n))PK=PK.concat([n])}} // flashlight dead: the nearest battery shows up on the map
+ let PP=[];if(S.so&&S.pp){for(const p of S.pp){const k=p[0]+'|'+p[1];if(!PPD.has(k)&&ex.getImageData(Math.max(0,p[0]-1),Math.max(0,p[1]-1),2,2).data[3]>90)PPD.add(k)}PP=S.pp.filter(p=>PPD.has(p[0]+'|'+p[1]))} // blue flashlight parts: hidden until the beam touches them
+ if(S.so&&S.so[5]!=null){const kk=S.so[0]+'_'+S.so[4];if(S.so[5]>(PSV[kk]|0)){PSV[kk]=S.so[5];soloSaveP(S.so[0],S.so[4],S.so[5])}}
+ let PK=S.pk;if(S.so){PK=S.pk.filter(p=>p.s||PKD.has(p.x+'|'+p.y));if(my&&my.bat!=null&&my.bat<=0&&S.pk.length){const n=S.pk.reduce((a,b)=>Math.hypot(b.x-my.x,b.y-my.y)<Math.hypot(a.x-my.x,a.y-my.y)?b:a);if(!PK.includes(n))PK=PK.concat([n])}} // flashlight dead: the nearest battery shows up on the map
  const LS=S.so?LIGHTS.filter(L=>L.ex):LIGHTS;
  for(const h of hs)if(h.on&&!h.down){ctx.fillStyle=h.sup>0?`rgba(150,200,255,${.28*power(h)})`:`rgba(255,236,150,${.22*power(h)})`;ctx.beginPath();cone(h).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.fill()}
  const gv=S.role=='ghost'&&S.ph=='play'&&!!DG&&!GLT,hidH=gv&&!GHV; // the ghost gets the same darkness as the hunters, but sees further around itself and every flashlight beam
@@ -660,6 +663,9 @@ function draw(dt){
  // always visible (drawn over the fog): batteries, hearts over fainted hunters, the revealed ghost, start-of-round name tags
  const litH=h=>{if(act&&STRP[lt[0]].some(([x,y,w,hh])=>h.x>=x&&h.x<=x+w&&h.y>=y&&h.y<=y+hh))return true;for(const o of hs)if(o!==h&&o.on&&!o.down&&inP(h.x,h.y,cone(o)))return true;for(const L of LIGHTS)if(Math.hypot(h.x-L.x,h.y-L.y)<L.r*.8&&inP(h.x,h.y,L.pts))return true;return false},hsd=hidH?hs.filter(litH):hs; // host test option: with the ghost's lights off and hunters hidden, a hunter shows only inside lightning, a room light or another hunter's beam
  {const live=new Set();for(const p of S.pk)live.add(p.x+'|'+p.y);for(const k of PKT.keys())if(!live.has(k))PKT.delete(k)}
+ for(const q of PP){const now=Date.now()/1000,bob=Math.sin(now*2.2+q[0]),pl=.6+.4*Math.sin(now*5+q[1]);
+  ctx.save();ctx.globalCompositeOperation='lighter';const g2=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],34);g2.addColorStop(0,`rgba(74,168,255,${.4*pl})`);g2.addColorStop(1,'rgba(74,168,255,0)');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(q[0],q[1],34,0,7);ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(q[0],q[1]-8+bob*3);ctx.rotate(-.5);ctx.fillStyle='#2b6fc2';ctx.fillRect(-9,-4,13,8);ctx.fillStyle='#8fd0ff';ctx.fillRect(-9,-4,13,2.5);ctx.fillStyle='#1b3f73';ctx.fillRect(4,-6,6,12);ctx.fillStyle='#e6f6ff';ctx.fillRect(10,-4.5,2.5,9);ctx.restore()}
  for(const p of PK){const A=pkA(p),pl=.6+.4*Math.sin(Date.now()/(p.s?160:250)),now=Date.now()/1000,bob=Math.sin(now*2.4+A.ph*9),hov=9+bob*3,sway=Math.sin(now*1.7+A.ph*5)*1.6,sc2=A.k,sx=Math.cos(A.ang);
   // light pool on the floor and a shadow that shrinks as the battery floats higher
   ctx.save();ctx.globalCompositeOperation='lighter';const R0=(p.s?46:36)*Math.min(1,A.u*1.3),lg2=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,R0);lg2.addColorStop(0,p.s?`rgba(74,168,255,${.34*pl})`:`rgba(124,242,160,${.26*pl})`);lg2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=lg2;ctx.beginPath();ctx.arc(p.x,p.y,R0,0,7);ctx.fill();ctx.restore();
@@ -723,16 +729,16 @@ function draw(dt){
   ctx.fillStyle=`rgba(255,107,139,${a})`;ctx.font='bold 40px Georgia';ctx.textAlign='center';ctx.fillText(`${n} Hunter${n==1?'':'s'} Left`,vw/2,vh*.36+50);ctx.textAlign='left';ctx.font='15px Georgia';ctx.fillStyle='#ece9fa'}
  const SIDE=TOUCH&&vw>vh; // phones held sideways: the HUD lives in the free margins left and right of the map
  if(TOUCH&&!SIDE){const gr=ctx.createLinearGradient(0,0,0,84);gr.addColorStop(0,'rgba(8,6,16,.78)');gr.addColorStop(1,'rgba(8,6,16,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,vw,84);ctx.fillStyle='#ece9fa'} // soft shade so the HUD text stays readable over the map
- const m=Math.max(0,S.time),dn=S.hs.filter(h=>h[5]).length;
+ const m=S.so?(S.so[6]|0):Math.max(0,S.time),dn=S.hs.filter(h=>h[5]).length;
  if(SIDE){ctx.font='14px Georgia';ctx.textAlign='left';ctx.fillStyle='#ece9fa';const sx=14+SA[3];
   let ty=162;if(S.role=='spec'){ctx.fillText('Spectating',sx,ty);ty=146}
   ctx.font='13px Georgia';{const lf=S.hs.length-dn;if(S.so){ctx.fillText('♥'.repeat(S.so[1])+'♡'.repeat(3-S.so[1]),sx,ty)}else{ctx.fillText(`${lf} hunter${lf==1?'':'s'}`,sx,ty);ctx.fillText('left',sx,ty+16)}}
-  ctx.fillStyle='#ffd25a';if(S.so){ctx.fillText('Level '+S.so[0]+'-'+S.so[4],sx,ty+38)}else{ctx.fillText('Round',sx,ty+38);if(md=='r')ctx.fillText(`${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`,sx,ty+54);else{ctx.fillText(`${S.sc[0]+S.sc[1]+1} · first to ${S.sc[2]}`,sx,ty+54);scoreT(sx-4,ty+64,92,S.sc[0],S.sc[1])}}
+  ctx.fillStyle='#ffd25a';if(S.so){ctx.fillText('Level '+S.so[0]+'-'+S.so[4],sx,ty+38);partsHud(sx-4,ty+54)}else{ctx.fillText('Round',sx,ty+38);if(md=='r')ctx.fillText(`${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`,sx,ty+54);else{ctx.fillText(`${S.sc[0]+S.sc[1]+1} · first to ${S.sc[2]}`,sx,ty+54);scoreT(sx-4,ty+64,92,S.sc[0],S.sc[1])}}
   {const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`,gh=true,tx=gh?sx:SA[3]+(vw-SA[1]-SA[3])/2,tyy=gh?34+SA[0]:24+SA[0];ctx.font=gh?'bold 34px Arial,Helvetica,sans-serif':'bold 22px Georgia';ctx.textAlign=gh?'left':'center';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(8,6,16,.85)';ctx.strokeText(ts,tx,tyy);ctx.fillStyle='#ece9fa';ctx.fillText(ts,tx,tyy);ctx.textAlign='left'}}
  else{const nh=S.hs.length-dn,lbl=S.so?'♥'.repeat(S.so[1])+'♡'.repeat(3-S.so[1]):`${S.role=='spec'?'👁 ':''}${nh} hunter${nh==1?'':'s'} remaining`,rtxt=S.so?`Level ${S.so[0]}-${S.so[4]}`:md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:(vw>=700?`Round ${S.sc[0]+S.sc[1]+1}  ·  first to ${S.sc[2]}`:`Round ${S.sc[0]+S.sc[1]+1}  ·  Ghost ${S.sc[0]} – ${S.sc[1]} Hunters  ·  first to ${S.sc[2]}`);let tx=TOUCH?206:128;
   if(vw>=700){const ts=`${m/60|0}:${String(m%60|0).padStart(2,'0')}`;{ctx.save();ctx.font='bold 81px Arial,Helvetica,sans-serif';const tw=ctx.measureText('0:00').width;ctx.restore();const lw=Math.max(ctx.measureText(lbl).width,ctx.measureText(rtxt).width),lg=$('hudlogo').getBoundingClientRect(),rgt=lg.width?lg.left:vw/2-70;tx=Math.max(tx,tx+((rgt-tx)-(tw+24+lw))/2)} // centre timer + status between the buttons and the logo
-  ctx.save();ctx.font='bold 81px Arial,Helvetica,sans-serif';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(8,6,16,.85)';const ty=63+SA[0];ctx.strokeText(ts,tx,ty);ctx.fillStyle='#ece9fa';ctx.fillText(ts,tx,ty);tx+=ctx.measureText(ts).width+24;ctx.restore();if(S.so){ctx.save();ctx.font='26px Arial';ctx.fillStyle='#ff5a6e';ctx.fillText(lbl,tx,31);ctx.restore()}else ctx.fillText(lbl,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50);if(md!='r'&&!S.so)scoreT(SA[3]+(vw-SA[1]-SA[3])/2+66,6+SA[0],112,S.sc[0],S.sc[1])}
-  else{ctx.fillText(`${lbl.replace(' remaining','')}   ${m/60|0}:${String(m%60|0).padStart(2,'0')}`,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50)}
+  ctx.save();ctx.font='bold 81px Arial,Helvetica,sans-serif';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(8,6,16,.85)';const ty=63+SA[0];ctx.strokeText(ts,tx,ty);ctx.fillStyle='#ece9fa';ctx.fillText(ts,tx,ty);tx+=ctx.measureText(ts).width+24;ctx.restore();if(S.so){ctx.save();ctx.font='26px Arial';ctx.fillStyle='#ff5a6e';ctx.fillText(lbl,tx,31);ctx.restore()}else ctx.fillText(lbl,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50);if(S.so){const lg=$('hudlogo').getBoundingClientRect();partsHud(lg.width?lg.right+14:tx+ctx.measureText(rtxt).width+12,lg.width?lg.top+lg.height/2:45)};if(md!='r'&&!S.so)scoreT(SA[3]+(vw-SA[1]-SA[3])/2+66,6+SA[0],112,S.sc[0],S.sc[1])}
+  else{ctx.fillText(`${lbl.replace(' remaining','')}   ${m/60|0}:${String(m%60|0).padStart(2,'0')}`,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50);if(S.so)partsHud(tx+ctx.measureText(rtxt).width+12,45)}
   ctx.fillStyle='#ece9fa'}
  if(S.so&&S.cg>0){ctx.fillStyle=`rgba(200,20,30,${Math.min(.45,S.cg*.35)})`;ctx.fillRect(0,0,vw,vh)}
  if(md=='r'&&scores.length&&!SIDE&&!S.so){ // running points tally: one chip per player, top scorers first
