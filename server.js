@@ -439,7 +439,7 @@ const srv=http.createServer((q,s)=>{
  if(u=='/api/bgs'){ // the waiting-room backgrounds: every image whose name starts with bg-
   fs.readdir(path.join(__dirname,'images'),(e,l)=>{s.setHeader('Content-Type','application/json');s.setHeader('Cache-Control','no-cache');s.end(JSON.stringify(e?[]:l.filter(f=>IMG.test(f)&&/^bg-/.test(f)).sort()))});return}
  if(u=='/api/splash'){
-  fs.readdir(path.join(__dirname,'images'),(e,l)=>{s.setHeader('Content-Type','application/json');s.setHeader('Cache-Control','no-cache');s.end(JSON.stringify(e?[]:l.filter(f=>IMG.test(f)&&!/^(bg|ghost|hunter)-/.test(f)).sort()))});return}
+  fs.readdir(path.join(__dirname,'images'),(e,l)=>{s.setHeader('Content-Type','application/json');s.setHeader('Cache-Control','no-cache');s.end(JSON.stringify(e?[]:l.filter(f=>IMG.test(f)&&!/^(bg|ghost|hunter)-|^(you-win|level-clear)/.test(f)).sort()))});return}
  if(u.startsWith('/images/')){
   const f=path.join(__dirname,'images',path.basename(decodeURIComponent(u)));
   fs.readFile(f,(e,d)=>{if(e||!IMG.test(f)){s.statusCode=404;return s.end('Not found')}
