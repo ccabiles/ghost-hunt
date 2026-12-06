@@ -171,7 +171,7 @@ let overEnd=0; // when the round-over screen ends (ms timestamp), so every scree
 const NS=()=>({dmg:0,fa:0,rv:0,near:0,bat:0,sup:0,last:0,flat:0,mv:0,fb:0,lone:0,fr:0,mm:0,gw:0,tk:0,gr:0,dsh:0,fire:0,dist:0,cl:0,cb:0,hide:0}); // match-long stats that feed the awards
 function lobby(){
  const ps=[...P.values()].map(p=>[p.id,p.name,p.pref,p.away?1:0,p.pts||0,p.sk|0,p.hs|0,p.hh|0,p.hd|0,p.dec?1:0]);
- for(const p of P.values())send(p,{t:'l',ps,host:hostId(),ph:p.away&&!(p.sp&&ph=='play')?'lobby':ph,sp:p.sp?1:0,glt:glt?1:0,ghv:ghv?1:0,co:chatOn?1:0,mp:ph=='lobby'?0:ph=='awards'?2:1,msg,ms:[M.g,M.h,M.t],fin:M.fin,last:M.last,aw:M.aw,bo,rn,rk:ph=='over'?lastK:'',sph:ph,ge:ph=='play'&&R?Math.max(0,Math.ceil(R.time*1000)):0,ov:ph=='over'?Math.max(0,overEnd-Date.now()):0,me:p.id,gm,rd:[M.r||0,M.rt||rn],md:M.mode||gm,so:solo?[solo.lv,solo.lives,solo.res||0,solo.stars||0,solo.st,solo.pf|0,solo.el|0]:0})}
+ for(const p of P.values())send(p,{t:'l',ps,host:hostId(),ph:p.away&&!(p.sp&&ph=='play')?'lobby':ph,sp:p.sp?1:0,glt:glt?1:0,ghv:ghv?1:0,co:chatOn?1:0,mp:ph=='lobby'?0:ph=='awards'?2:1,msg,ms:[M.g,M.h,M.t],fin:M.fin,last:M.last,aw:M.aw,bo,rn,rk:ph=='over'?lastK:'',sph:ph,ge:ph=='play'&&R?Math.max(0,Math.ceil(R.time*1000)):0,ov:ph=='over'?Math.max(0,overEnd-Date.now()):0,me:p.id,gm,rd:[M.r||0,M.rt||rn],md:M.mode||gm,so:solo?[solo.lv,solo.lives,solo.res||0,solo.stars||0,solo.st,solo.pf|0,solo.el|0,solo.pm|0]:0})}
 function toLobby(m){solo=null;ph='lobby';msg=m||'';for(const p of P.values()){p.away=false;p.rd=false;p.sp=false}M.g=M.h=0;lobby()}
 function startMatch(){
  const act=[...P.values()].filter(p=>!p.away);
@@ -229,6 +229,7 @@ function soloExit(p){ // back to the waiting room
 // each level has 4 stages (1-1 ... 3-4): stage 1 is a gentler version of the level, stage 4 the toughest
 function stageCfg(lv,st){const B=LVL[lv],f=(st-1)/3,c={...B};c.hp=Math.round(B.hp*(.8+.4*f));c.gs=B.gs*(.9+.1*f);c.K=Math.max(3,B.K+Math.round(2*(1-f)));if(B.mg)c.mg=Math.round(B.mg*(1.5-.5*f));if(B.dcd)c.dcd=Math.round(B.dcd*(1.5-.5*f));if(B.cb)c.cb=Math.round(B.cb*(.65+.35*f));if(B.ev)c.ev=Math.round(B.ev*(.8+.2*f));if(B.vis)c.vis=+(B.vis*(.8+.4*f)).toFixed(1);
  if(lv<=2)Object.assign(c,MAPS[st],{vis:0}); // levels 1 and 2: the map grows stage by stage
+ c.K=(lv<=2?[1,1,2,2]:[3,3,3,3])[st-1]; // normal batteries lying around at once (they are replaced as they are picked up): few in single player
  if(lv==1)c.hp=15;
  return c}
 function beginSolo(p,lv,st){
@@ -251,7 +252,7 @@ function beginSoloIn(p,lv,st){
  const pm=pathMap(p.x,p.y,1e9);FL=FL.filter(([x,y])=>free([x,y])&&pm.has(y*W+x)); // from here on everything (items, respawns, ghost wandering) only uses floor the hunter can actually walk to: nothing sits on furniture or in a sealed pocket
  if(!pm.has((gy/T|0)*W+(gx/T|0))||!free([gx/T|0,gy/T|0])){const[nx,ny]=tc(pick(([x,y])=>Math.hypot(x*T+T/2-p.x,y*T+T/2-p.y)>md)||pick(()=>true));R.g.x=nx;R.g.y=ny}
  for(let i=0;i<R.K;i++){const[x,y]=tc(pick(()=>true));R.pk.push({x,y})}
- R.parts=[];solo.pf=0;solo.el=0;for(let i=0;i<3;i++){const[x,y]=tc(pick(([a,b])=>R.parts.every(q=>Math.hypot(q.x-(a*T+T/2),q.y-(b*T+T/2))>T*3))||pick(()=>true));R.parts.push({x,y})}
+ R.parts=[];solo.pf=0;solo.el=0;for(let i=0;i<3;i++){const[x,y]=tc(pick(([a,b])=>R.parts.every(q=>Math.hypot(q.x-(a*T+T/2),q.y-(b*T+T/2))>T*3))||pick(()=>true));R.parts.push({x,y,i})}
  ph='play';msg='';lobby()}
 function soloEnd(win,text){
  const L=solo.cfg;solo.res=win?1:2;solo.stars=win?1+(solo.lives>=2?1:0)+((solo.pf|0)>=3?1:0):0;
@@ -350,8 +351,8 @@ function snap(){
   if(p.away&&!(p.sp&&ph=='play'))continue; // late joiners who chose to watch get the full, fully lit view
   const isG=p.id==R.gid,ob=isG||!p.rd||all,d=ob?9999:dist(p,g);
   // the ghost's position is only sent when this player is allowed to see it
-  send(p,{t:'s',ph,role:isG?'ghost':p.rd?'hunter':'spec',hs:L,g:(ob||g.lit>0||g.vis>0)?[g.x|0,g.y|0]:null,gl:g.lit>0?1:0,gs:g.safe>0?1:0,ds:g.dash>0?1:0,sk:(R.bot||P.get(R.gid)||{}).sk|0,so:solo?[solo.lv,solo.lives,solo.res||0,solo.stars||0,solo.st,solo.pf|0,solo.el|0]:0,cg:+(R.cg||0).toFixed(1),
-   hp:g.hp,mx:g.max,time:R.time,bat:p.bat,gid:R.gid,pk:R.pk,pp:R.parts?R.parts.map(q=>[q.x|0,q.y|0]):0,sc:[M.g,M.h,M.t],lt:R.lt?[R.lt.s,+R.lt.t.toFixed(2)]:null,st:g.stun>0?1:0,al:R.al?[R.al.n,+R.al.t.toFixed(1)]:null,ring:R.ring,mc:R.mcs.map(m=>[+m.t.toFixed(2),m.c]),mb:R.mb.map(b=>[b.x,b.y,+b.t.toFixed(2)]),ch:g.charge,dc:g.dcd,near:p.down?0:d<80&&pd(p)<=4?2:d<150&&pd(p)<=7?1:0})}}
+  send(p,{t:'s',ph,role:isG?'ghost':p.rd?'hunter':'spec',hs:L,g:(ob||g.lit>0||g.vis>0)?[g.x|0,g.y|0]:null,gl:g.lit>0?1:0,gs:g.safe>0?1:0,ds:g.dash>0?1:0,sk:(R.bot||P.get(R.gid)||{}).sk|0,so:solo?[solo.lv,solo.lives,solo.res||0,solo.stars||0,solo.st,solo.pf|0,solo.el|0,solo.pm|0]:0,cg:+(R.cg||0).toFixed(1),
+   hp:g.hp,mx:g.max,time:R.time,bat:p.bat,gid:R.gid,pk:R.pk,pp:R.parts?R.parts.map(q=>[q.x|0,q.y|0,q.i]):0,sc:[M.g,M.h,M.t],lt:R.lt?[R.lt.s,+R.lt.t.toFixed(2)]:null,st:g.stun>0?1:0,al:R.al?[R.al.n,+R.al.t.toFixed(1)]:null,ring:R.ring,mc:R.mcs.map(m=>[+m.t.toFixed(2),m.c]),mb:R.mb.map(b=>[b.x,b.y,+b.t.toFixed(2)]),ch:g.charge,dc:g.dcd,near:p.down?0:d<80&&pd(p)<=4?2:d<150&&pd(p)<=7?1:0})}}
 
 function tick(){
  if(ph!='play')return;
@@ -377,7 +378,7 @@ if(R.al&&(R.al.t-=dt)<=0)R.al=null;
   const hx0=h.x,hy0=h.y;move(h,i.kx/l*105*dt,i.ky/l*105*dt);h.st.dist+=Math.hypot(h.x-hx0,h.y-hy0);h.ang=i.ang;h.on=!!i.on&&h.bat>0;
   if(h.sup>0){h.sup-=dt;if(h.sup<=0){h.sup=0;h.bat=Math.min(h.bat,100)}}
   if(h.on){h.bat-=100/30*dt;if(h.bat<=0){h.bat=0;h.on=false;h.sup=0;h.st.flat++}}
-  if(R.parts)for(let k=R.parts.length-1;k>=0;k--)if(dist(h,R.parts[k])<18){R.parts.splice(k,1);solo.pf=(solo.pf|0)+1;if(solo.pf>=3&&!R.su){R.su=1;const[sx,sy]=tc(pick(()=>true));R.pk.push({x:sx,y:sy,s:1});R.sp=40+Math.random()*30}}
+  if(R.parts)for(let k=R.parts.length-1;k>=0;k--)if(dist(h,R.parts[k])<18){solo.pm=(solo.pm|0)|1<<R.parts[k].i;R.parts.splice(k,1);solo.pf=(solo.pf|0)+1;if(solo.pf>=3&&!R.su){R.su=1;const[sx,sy]=tc(pick(()=>true));R.pk.push({x:sx,y:sy,s:1});R.sp=40+Math.random()*30}}
   for(let k=R.pk.length-1;k>=0;k--)if(dist(h,R.pk[k])<18){if(R.pk[k].s){h.sup=SUPT;h.bat=150;h.st.sup++}else{h.st.bat++;if(h.bat<100)h.bat=Math.min(100,h.bat+60)};R.pk.splice(k,1)}}
  if(R.pk.filter(q=>!q.s).length<R.K){R.spawn-=dt;if(R.spawn<=0){R.spawn=4;const[x,y]=tc(pick(()=>true));R.pk.push({x,y})}}else R.spawn=4;
  if(!R.pk.some(q=>q.s)&&!hs.some(h=>h.sup>0)&&(!solo||(R.su&&hs.some(h=>h.bat<=0)))){R.sp-=dt;if(R.sp<=0){R.sp=40+Math.random()*30;const[x,y]=tc(pick(()=>true));R.pk.push({x,y,s:1})}}

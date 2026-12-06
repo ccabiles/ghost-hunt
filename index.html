@@ -610,7 +610,12 @@ function drawMagic(){const tm=Date.now()/1000;
  for(const[x,y,t]of S.mb||[]){const p=1-t/.7;ctx.save();ctx.beginPath();visPoly(x,y,MCR).forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.clip();
   const gr=ctx.createRadialGradient(x,y,0,x,y,MCR);gr.addColorStop(0,`rgba(255,255,255,${.7*(1-p)})`);gr.addColorStop(.6,`rgba(190,130,255,${.55*(1-p)})`);gr.addColorStop(1,`rgba(150,90,255,${.3*(1-p)})`);ctx.fillStyle=gr;ctx.fillRect(x-MCR,y-MCR,2*MCR,2*MCR);
   ctx.strokeStyle=`rgba(235,215,255,${1-p})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,MCR*(.5+.5*p),0,7);ctx.stroke();ctx.restore()}}
-function partsHud(x,y){const n=S.so[5]|0;ctx.save();for(let i=0;i<3;i++){const on=i<n;ctx.save();ctx.translate(x+i*24+9,y);ctx.rotate(-.5);ctx.globalAlpha=on?1:.28;ctx.fillStyle=on?'#2b6fc2':'#8a8aa0';ctx.fillRect(-8,-3.5,11,7);ctx.fillStyle=on?'#8fd0ff':'#b4b4c8';ctx.fillRect(-8,-3.5,11,2);ctx.fillStyle=on?'#1b3f73':'#6a6a80';ctx.fillRect(3,-5,5,10);ctx.fillStyle=on?'#e6f6ff':'#c8c8d8';ctx.fillRect(8,-4,2,8);ctx.restore()}ctx.restore()} // single player: how many of the 3 blue flashlight parts have been found (grey = not yet)
+// the three blue flashlight parts: 0 = tail cap with the switch, 1 = barrel, 2 = lens head. Each is 20 wide and they snap together left to right
+function partArt(c,i,on){const P=on?['#1b3f73','#2b6fc2','#8fd0ff','#e6f6ff']:['#5a5a70','#8a8aa0','#b4b4c8','#c8c8d8'],[dk,md,lt,pl]=P;
+ if(i==0){c.fillStyle=md;c.fillRect(-10,-5,16,10);c.fillStyle=lt;c.fillRect(-10,-5,16,2);c.fillStyle=dk;c.fillRect(-10,-5,3,10);c.fillRect(6,-3.5,4,7);c.fillStyle=pl;c.fillRect(-3,-8,5,3);c.fillStyle=dk;c.fillRect(-3,-8,5,1)}
+ else if(i==1){c.fillStyle=md;c.fillRect(-10,-6,20,12);c.fillStyle=lt;c.fillRect(-10,-6,20,2);c.fillStyle=dk;c.fillRect(-10,-3.5,2,7);c.fillRect(8,-3.5,2,7);for(const x of[-5,-1,3]){c.fillRect(x,-6,1.4,12)}c.fillStyle=pl;c.fillRect(-6,-1,1,2)}
+ else{c.fillStyle=dk;c.fillRect(-10,-3.5,2,7);c.fillStyle=md;c.fillRect(-8,-5,6,10);c.fillStyle=lt;c.fillRect(-8,-5,6,2);c.fillStyle=dk;c.beginPath();c.moveTo(-2,-5);c.lineTo(7,-9);c.lineTo(7,9);c.lineTo(-2,5);c.closePath();c.fill();c.strokeStyle=lt;c.lineWidth=1;c.stroke();c.fillStyle=pl;c.beginPath();c.ellipse(7,0,2,8,0,0,7);c.fill();c.strokeStyle=lt;c.stroke()}}
+function partsHud(x,y){const mk=S.so[7]|0;ctx.save();for(let i=0;i<3;i++){const on=mk>>i&1;ctx.save();ctx.translate(x+i*20+10,y);ctx.globalAlpha=on?1:.3;partArt(ctx,i,on);ctx.restore()}ctx.restore()} // single player: which of the 3 blue flashlight parts have been found (grey = not yet); found parts show as pieces of one flashlight
 function draw(dt){
  const d=devicePixelRatio||1,top=TOUCH?0:68,vw=innerWidth,vh=innerHeight;
  if(cv.width!=vw*d||cv.height!=vh*d){cv.width=vw*d;cv.height=vh*d}
@@ -665,7 +670,7 @@ function draw(dt){
  {const live=new Set();for(const p of S.pk)live.add(p.x+'|'+p.y);for(const k of PKT.keys())if(!live.has(k))PKT.delete(k)}
  for(const q of PP){const now=Date.now()/1000,bob=Math.sin(now*2.2+q[0]),pl=.6+.4*Math.sin(now*5+q[1]);
   ctx.save();ctx.globalCompositeOperation='lighter';const g2=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],34);g2.addColorStop(0,`rgba(74,168,255,${.4*pl})`);g2.addColorStop(1,'rgba(74,168,255,0)');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(q[0],q[1],34,0,7);ctx.fill();ctx.restore();
-  ctx.save();ctx.translate(q[0],q[1]-8+bob*3);ctx.rotate(-.5);ctx.fillStyle='#2b6fc2';ctx.fillRect(-9,-4,13,8);ctx.fillStyle='#8fd0ff';ctx.fillRect(-9,-4,13,2.5);ctx.fillStyle='#1b3f73';ctx.fillRect(4,-6,6,12);ctx.fillStyle='#e6f6ff';ctx.fillRect(10,-4.5,2.5,9);ctx.restore()}
+  ctx.save();ctx.translate(q[0],q[1]-8+bob*3);ctx.rotate(-.5);ctx.scale(1.3,1.3);partArt(ctx,q[2]|0,true);ctx.restore()}
  for(const p of PK){const A=pkA(p),pl=.6+.4*Math.sin(Date.now()/(p.s?160:250)),now=Date.now()/1000,bob=Math.sin(now*2.4+A.ph*9),hov=9+bob*3,sway=Math.sin(now*1.7+A.ph*5)*1.6,sc2=A.k,sx=Math.cos(A.ang);
   // light pool on the floor and a shadow that shrinks as the battery floats higher
   ctx.save();ctx.globalCompositeOperation='lighter';const R0=(p.s?46:36)*Math.min(1,A.u*1.3),lg2=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,R0);lg2.addColorStop(0,p.s?`rgba(74,168,255,${.34*pl})`:`rgba(124,242,160,${.26*pl})`);lg2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=lg2;ctx.beginPath();ctx.arc(p.x,p.y,R0,0,7);ctx.fill();ctx.restore();
