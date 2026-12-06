@@ -308,6 +308,9 @@ let winMus=null,winDone=false;
 function stopWin(){if(winMus){try{winMus.out.gain.setTargetAtTime(0,MUS.ctx.currentTime,.15)}catch(e){}const w=winMus;winMus=null;setTimeout(()=>{try{w.nodes.forEach(n=>{try{n.stop()}catch(e){}});w.out.disconnect()}catch(e){}},700)}}
 function winFanfare(){
  if(MUS.muted)return;musInit();const c=MUS.ctx;if(!c)return;if(c.resume)c.resume();stopWin();
+ // the winning screen plays one of three tunes at random: two recorded tracks or the synthesised fanfare below
+ const pool=['synth'];if(SFXB.win1)pool.push('win1');if(SFXB.win2)pool.push('win2');const pick=pool[Math.random()*pool.length|0];
+ if(pick!='synth'){const o=c.createGain();o.gain.value=.85;o.connect(MUS.sfx);const s=c.createBufferSource();s.buffer=SFXB[pick];s.connect(o);s.start(c.currentTime+.2);winMus={out:o,nodes:[s]};return}
  const out=c.createGain();out.gain.value=.4;out.connect(MUS.sfx);const nodes=[];winMus={out,nodes};
  const t0=c.currentTime+.2,B=60/132,hz=m=>440*Math.pow(2,(m-69)/12),nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
  const tone=(m,t,d,type,v,lp,att)=>{const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type=type;o.frequency.value=hz(m);f.type='lowpass';f.frequency.value=lp;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(att||.03));g.gain.setValueAtTime(v,t+Math.max(att||.03,d-.12));g.gain.linearRampToValueAtTime(0,t+d);o.connect(f);f.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05);nodes.push(o)};
@@ -327,8 +330,10 @@ function winFanfare(){
  out.gain.setValueAtTime(.4,tf+4.2);out.gain.linearRampToValueAtTime(0,tf+5.2)}
 function showWin(){if($('winimg')||winDone)return;const d=document.createElement('div');d.id='winimg';d.style.cssText='position:fixed;inset:0;z-index:9999;background:#05030f;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity 1.2s';d.innerHTML='<img src="/images/you-win.webp?v=1" alt="You win! The ghost has been captured! Main menu" style="max-width:100%;max-height:100%;object-fit:contain">';document.body.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.opacity=1}));d.onclick=()=>{winDone=true;hideWin();ws.send('{"t":"leave"}')};musStop();winFanfare()}
 function hideWin(){const d=$('winimg');if(d)d.remove();stopWin()}
+let clearPlayed=false;
 function menu(){
  if(!(ph=='over'&&soI&&soI[0]==5&&soI[2]==1)){hideWin();winDone=false}
+ if(!(ph=='over'&&soI))clearPlayed=false;
  if(hcDrag){hcDrag=2;return}
  const M=$('menu'),m=$('mc');
  if(!live){M.style.display='flex';m.innerHTML='<p>This page needs the game server to work. Open the link to your running game (the address that ends in onrender.com), or run <code>node server.js</code> and visit http://localhost:3000. It can’t run as a plain file or inside a preview.</p>';return}
@@ -340,7 +345,7 @@ function menu(){
   $('jn').onclick=join;$('nm').onkeydown=e=>{if(e.key=='Enter')join()};return}
  const mine=(scores.find(p=>p[0]==me)||[])[2]=='g'?'g':'h',score=md=='r'?`Round ${Math.min(rd[0]+1,rd[1])} of ${rd[1]}`:`Ghost ${ms[0]} – ${ms[1]} Hunters (first to ${ms[2]} rounds)`;
  if(ph=='over'&&soI){
-  const [lv,lives,res,stars,sg]=soI;if(res==1)soloSave(lv,sg,stars);if(lv==5&&res==1)showWin();const nxt=lv>=5?null:sg<4?[lv,sg+1]:[lv+1,1];const star=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+  const [lv,lives,res,stars,sg]=soI;if(res==1)soloSave(lv,sg,stars);if(lv==5&&res==1)showWin();else if(res==1&&!clearPlayed){clearPlayed=true;musStop();sfx(SFXB.clear2&&SFXB.clear&&Math.random()<.5||!SFXB.clear?'clear2':'clear',.9)}/* stage cleared (not the final level): victory fanfare once */const nxt=lv>=5?null:sg<4?[lv,sg+1]:[lv+1,1];const star=n=>'★'.repeat(n)+'☆'.repeat(3-n);
   m.innerHTML=`<h1>${esc(msg)}</h1><p><b>Level ${lv}-${sg}: ${SOLO_NAMES[lv]}</b></p>${res==1?`<p style="font-size:32px;color:#ffd25a;margin:6px">${star(stars)}</p><p>Lives left: ${'♥'.repeat(lives)}${'♡'.repeat(3-lives)}</p>`:''}<div class="row">${res==1&&nxt?`<button id="sn">Next stage (${nxt[0]}-${nxt[1]})</button>`:''}${res==1&&!nxt?'<p>You cleared every level!</p>':''}<button id="sr">${res==1?'Play again':'Try again'}</button><button id="sm">Menu</button></div>`;
   if($('sn'))$('sn').onclick=()=>ws.send(JSON.stringify({t:'solo',lv:nxt[0],st:nxt[1]}));$('sr').onclick=()=>ws.send(JSON.stringify({t:'solo',lv,st:sg}));$('sm').onclick=()=>ws.send('{"t":"leave"}');return}
  if(ph=='over'){
@@ -445,7 +450,7 @@ function musInit(){
  try{const C=window.AudioContext||window.webkitAudioContext;MUS.ctx=new C();MUS.master=MUS.ctx.createGain();MUS.master.gain.value=0;MUS.master.connect(MUS.ctx.destination);
   MUS.sfx=MUS.ctx.createGain();MUS.sfx.gain.value=1;MUS.sfx.connect(MUS.ctx.destination);
   for(const n of['click','dead','powerup','super','zap','thunder','faint','laugh'])dec('/audio/sfx-'+n+'.mp3').then(b=>{SFXB[n]=b}).catch(()=>{});
-  dec('/audio/sfx-angel.mp3').then(b=>{SFXB.angel=b}).catch(()=>{});
+  dec('/audio/sfx-angel.mp3').then(b=>{SFXB.angel=b}).catch(()=>{});dec('/audio/sfx-stage-clear.mp3').then(b=>{SFXB.clear=b}).catch(()=>{});dec('/audio/sfx-stage-clear-2.mp3').then(b=>{SFXB.clear2=b}).catch(()=>{});dec('/audio/win-music-1.mp3').then(b=>{SFXB.win1=b}).catch(()=>{});dec('/audio/win-music-2.mp3').then(b=>{SFXB.win2=b}).catch(()=>{});
   dec('/audio/sfx-revived.mp3').then(b=>{SFXB.rvd=b}).catch(()=>{});dec('/audio/sfx-revive.mp3').then(b=>{SFXB.rev=b}).catch(()=>{});dec('/audio/sfx-fire-start.mp3').then(b=>{SFXB.fst=b}).catch(()=>{});dec('/audio/sfx-fire-sizzle.mp3').then(b=>{SFXB.fsz=b}).catch(()=>{});
   for(let i=1;i<=10;i++)dec('/audio/sfx-near-'+i+'.mp3').then(b=>{SFXB['nr'+i]=b}).catch(()=>{});
   for(let i=1;i<=4;i++)dec('/audio/sfx-cackle-'+i+'.mp3').then(b=>{SFXB['ck'+i]=b}).catch(()=>{});
