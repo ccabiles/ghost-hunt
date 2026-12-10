@@ -651,6 +651,12 @@ function partArt(c,i,on){const P=on?['#1b3f73','#2b6fc2','#8fd0ff','#e6f6ff']:['
  if(i==0){c.fillStyle=md;c.fillRect(-10,-5,16,10);c.fillStyle=lt;c.fillRect(-10,-5,16,2);c.fillStyle=dk;c.fillRect(-10,-5,3,10);c.fillRect(6,-3.5,4,7);c.fillStyle=pl;c.fillRect(-3,-8,5,3);c.fillStyle=dk;c.fillRect(-3,-8,5,1)}
  else if(i==1){c.fillStyle=md;c.fillRect(-10,-6,20,12);c.fillStyle=lt;c.fillRect(-10,-6,20,2);c.fillStyle=dk;c.fillRect(-10,-3.5,2,7);c.fillRect(8,-3.5,2,7);for(const x of[-5,-1,3]){c.fillRect(x,-6,1.4,12)}c.fillStyle=pl;c.fillRect(-6,-1,1,2)}
  else{c.fillStyle=dk;c.fillRect(-10,-3.5,2,7);c.fillStyle=md;c.fillRect(-8,-5,6,10);c.fillStyle=lt;c.fillRect(-8,-5,6,2);c.fillStyle=dk;c.beginPath();c.moveTo(-2,-5);c.lineTo(7,-9);c.lineTo(7,9);c.lineTo(-2,5);c.closePath();c.fill();c.strokeStyle=lt;c.lineWidth=1;c.stroke();c.fillStyle=pl;c.beginPath();c.ellipse(7,0,2,8,0,0,7);c.fill();c.strokeStyle=lt;c.stroke()}}
+function batHud(x,y,w,my){ // flashlight-shaped energy meter in the top bar: the fill drains as the battery does; blue while the super battery is active, green otherwise
+ const sup=my.sup>0,f=Math.max(0,Math.min(1,(my.bat||0)/(sup?150:100))),hh=13,bx=x+5,bw=w*.66,hx=x+5+bw,t=Date.now(),low=!sup&&my.bat<=20,pl=low?.55+.45*Math.sin(t/160):1,col=sup?'#4aa8ff':'#7cf2a0';
+ const shape=()=>{ctx.beginPath();ctx.roundRect(x,y+hh*.18,5,hh*.64,[2,0,0,2]);ctx.moveTo(bx,y+1);ctx.lineTo(hx,y+1);ctx.lineTo(x+w-3,y-1);ctx.lineTo(x+w,y-1);ctx.lineTo(x+w,y+hh+1);ctx.lineTo(x+w-3,y+hh+1);ctx.lineTo(hx,y+hh-1);ctx.lineTo(bx,y+hh-1);ctx.closePath()};
+ ctx.save();ctx.globalAlpha=.95;shape();ctx.fillStyle='rgba(8,6,16,.7)';ctx.fill();ctx.save();shape();ctx.clip();ctx.globalAlpha=pl;ctx.fillStyle=col;ctx.fillRect(x,y-2,w*f,hh+4);ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(x,y-2,w*f,3);ctx.restore();
+ shape();ctx.lineWidth=1.6;ctx.lineJoin='round';ctx.strokeStyle=sup?'#bfe2ff':'#ece9fa';ctx.stroke();ctx.fillStyle=f>0?'rgba(230,246,255,.9)':'rgba(120,120,140,.7)';ctx.fillRect(x+w-2.5,y+1.5,1.8,hh-3); // lens
+ ctx.restore()}
 function partsHud(x,y){const mk=S.so[7]|0;ctx.save();for(let i=0;i<3;i++){const on=mk>>i&1;ctx.save();ctx.translate(x+i*20+10,y);ctx.globalAlpha=on?1:.3;partArt(ctx,i,on);ctx.restore()}ctx.restore()} // single player: which of the 3 blue flashlight parts have been found (grey = not yet); found parts show as pieces of one flashlight
 function drawGhostFx(G,dt,gfa){
  if(G.vis&&gfa>0){ctx.save();const sf=!!G.gs&&S.ph=='play';ctx.globalAlpha=gfa*(sf&&Math.sin(Date.now()/45)>0?.3:1);const gl=ctx.createRadialGradient(G.x,G.y,2,G.x,G.y,30);gl.addColorStop(0,sf?'rgba(150,215,255,.6)':'rgba(255,210,90,.45)');gl.addColorStop(1,sf?'rgba(150,215,255,0)':'rgba(255,210,90,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(G.x,G.y,30,0,7);ctx.fill();ghostSprite(G.x,G.y,G);ctx.restore()}
@@ -771,6 +777,7 @@ function draw(dt){
   ctx.fillStyle=`rgba(20,8,24,${.78*a})`;ctx.fillRect(0,BNY,vw,72);ctx.fillStyle=`rgba(196,150,255,${a})`;ctx.font='bold 40px Georgia';ctx.textAlign='center';ctx.fillText(`${gn} the Ghost!`,vw/2,BNY+50);ctx.textAlign='left';ctx.font='15px Georgia';ctx.fillStyle='#ece9fa'}
  if(S.al&&S.al[0]>0){const[n,t]=S.al,a=Math.min(1,t/.6);ctx.fillStyle=`rgba(20,8,24,${.75*a})`;ctx.fillRect(0,vh*.36,vw,72);
   ctx.fillStyle=`rgba(255,107,139,${a})`;ctx.font='bold 40px Georgia';ctx.textAlign='center';ctx.fillText(`${n} Hunter${n==1?'':'s'} Left`,vw/2,vh*.36+50);ctx.textAlign='left';ctx.font='15px Georgia';ctx.fillStyle='#ece9fa'}
+ const mb=D[me],bh=S.role!='ghost'&&S.role!='spec'&&mb&&mb.bat!=null;
  const SIDE=TOUCH&&vw>vh; // phones held sideways: the HUD lives in the free margins left and right of the map
  if(TOUCH&&!SIDE){const gr=ctx.createLinearGradient(0,0,0,84);gr.addColorStop(0,'rgba(8,6,16,.78)');gr.addColorStop(1,'rgba(8,6,16,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,vw,84);ctx.fillStyle='#ece9fa'} // soft shade so the HUD text stays readable over the map
  const m=S.so?(S.so[6]|0):Math.max(0,S.time),dn=S.hs.filter(h=>h[5]).length;
@@ -783,7 +790,8 @@ function draw(dt){
   if(vw>=700){const ts=S.so?'':`${m/60|0}:${String(m%60|0).padStart(2,'0')}`;{ctx.save();ctx.font='bold 81px Arial,Helvetica,sans-serif';const tw=S.so?-24:ctx.measureText('0:00').width;ctx.restore();const lw=Math.max(ctx.measureText(lbl).width,ctx.measureText(rtxt).width),lg=$('hudlogo').getBoundingClientRect(),rgt=lg.width?lg.left:vw/2-70;tx=Math.max(tx,tx+((rgt-tx)-(tw+24+lw))/2)} // centre timer + status between the buttons and the logo
   ctx.save();ctx.font='bold 81px Arial,Helvetica,sans-serif';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(8,6,16,.85)';const ty=63+SA[0];ctx.strokeText(ts,tx,ty);ctx.fillStyle='#ece9fa';ctx.fillText(ts,tx,ty);tx+=S.so?0:ctx.measureText(ts).width+24;ctx.restore();if(S.so){ctx.save();ctx.font='26px Arial';ctx.fillStyle='#ff5a6e';ctx.fillText(lbl,tx,31);ctx.restore()}else ctx.fillText(lbl,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50);if(S.so){const lg=$('hudlogo').getBoundingClientRect();partsHud(lg.width?lg.right+14:tx+ctx.measureText(rtxt).width+12,lg.width?lg.top+lg.height/2:45)};if(md!='r'&&!S.so)scoreT(SA[3]+(vw-SA[1]-SA[3])/2+66,6+SA[0],112,S.sc[0],S.sc[1])}
   else{ctx.fillText(S.so?lbl:`${lbl.replace(' remaining','')}   ${m/60|0}:${String(m%60|0).padStart(2,'0')}`,tx,28);ctx.fillStyle='#ffd25a';ctx.fillText(rtxt,tx,50);if(S.so)partsHud(tx+ctx.measureText(rtxt).width+12,45)}
-  ctx.fillStyle='#ece9fa'}
+  if(bh)batHud(tx,57,104,mb);ctx.fillStyle='#ece9fa'}
+ if(bh&&SIDE)batHud(14+SA[3],162+(S.so?72:88),92,mb);
  if(S.so&&S.cg>0){ctx.fillStyle=`rgba(200,20,30,${Math.min(.45,S.cg*.35)})`;ctx.fillRect(0,0,vw,vh)}
  if(md=='r'&&scores.length&&!SIDE&&!S.so){ // running points tally: one chip per player, top scorers first
   ctx.font='12px Georgia';ctx.textAlign='left';const rows=[[]],mw=vw-40;let rw=0;
